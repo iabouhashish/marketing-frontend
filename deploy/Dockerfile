@@ -1,6 +1,9 @@
 # Multi-stage build for Next.js application
 FROM node:20-alpine AS base
 
+# Upgrade npm to latest version
+RUN npm install -g npm@11.6.2
+
 # Install dependencies only when needed
 FROM base AS deps
 RUN apk add --no-cache libc6-compat
@@ -37,6 +40,9 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
+
+# Install curl for health checks
+RUN apk add --no-cache curl
 
 RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
