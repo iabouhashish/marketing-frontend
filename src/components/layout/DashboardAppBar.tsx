@@ -126,7 +126,7 @@ export function DashboardAppBar() {
                 display: { xs: 'none', sm: 'block' },
               }}
             >
-              Profound AI
+              Marketing Platform
             </Typography>
           </Box>
 
@@ -248,7 +248,7 @@ export function DashboardAppBar() {
                 fontSize: '14px',
               }}
             >
-              Profound AI
+              Marketing Platform
             </Typography>
           </Box>
           <IconButton
