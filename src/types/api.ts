@@ -645,7 +645,7 @@ export interface JobListItem {
   completed_at?: string
   step_count: number
   created_at?: string
-  status?: string
+  status?: JobStatus
   subjob_count?: number
   subjob_status?: {
     total: number
@@ -663,6 +663,7 @@ export interface JobListItem {
   }
   pending_approval_count?: number
   user_id?: string
+  error_message?: string
   metadata?: Record<string, any>
 }
 

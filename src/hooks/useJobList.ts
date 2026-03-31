@@ -1,5 +1,6 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { api } from '@/lib/api';
+import { showErrorToast } from '@/lib/toast-utils';
 import type { JobListItem } from '@/types/api';
 
 interface UniqueUser {
@@ -26,6 +27,7 @@ interface UseJobListReturn {
   setFilterUserId: (userId: string | undefined) => void;
   contentTypes: string[];
   uniqueUsers: UniqueUser[];
+  isPolling: boolean;
   refetch: () => Promise<void>;
 }
 
@@ -40,9 +42,15 @@ export function useJobList(): UseJobListReturn {
   const [dateTo, setDateTo] = useState<string>('');
   const [filterUserId, setFilterUserId] = useState<string | undefined>(undefined);
 
-  const fetchJobs = useCallback(async () => {
+  // Track previous job statuses to detect processing → failed transitions
+  const prevJobsRef = useRef<Map<string, string>>(new Map());
+
+  const fetchJobs = useCallback(async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) {
+        setLoading(true);
+        prevJobsRef.current.clear(); // Reset on full refresh so filter-change toasts don't fire
+      }
       setError(null);
       // Use the results jobs API endpoint with date and user filtering
       const response = await api.listResultsJobs(
@@ -57,6 +65,18 @@ export function useJobList(): UseJobListReturn {
       const jobsList: JobListItem[] = (data.jobs || []);
 
       setJobs(jobsList);
+
+      // Detect processing → failed transitions and fire a toast
+      jobsList.forEach((job) => {
+        const prevStatus = prevJobsRef.current.get(job.job_id);
+        if (prevStatus === 'processing' && job.status === 'failed') {
+          showErrorToast(
+            'Job Failed',
+            job.error_message || `Job ${job.job_id.substring(0, 8)} failed`,
+          );
+        }
+        prevJobsRef.current.set(job.job_id, job.status || '');
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load jobs');
     } finally {
@@ -115,6 +135,14 @@ export function useJobList(): UseJobListReturn {
     fetchJobs();
   }, [dateFrom, dateTo, filterUserId, fetchJobs]);
 
+  // Poll every 10s while any job is processing
+  useEffect(() => {
+    const hasProcessing = jobs.some((j) => j.status === 'processing');
+    if (!hasProcessing) return;
+    const id = setInterval(() => fetchJobs(true), 10000);
+    return () => clearInterval(id);
+  }, [jobs, fetchJobs]);
+
   return {
     jobs,
     filteredJobs,
@@ -134,6 +162,7 @@ export function useJobList(): UseJobListReturn {
     setFilterUserId,
     contentTypes,
     uniqueUsers,
+    isPolling: jobs.some((j) => j.status === 'processing'),
     refetch: fetchJobs,
   };
 }

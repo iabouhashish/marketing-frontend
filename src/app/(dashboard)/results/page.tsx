@@ -50,6 +50,7 @@ export default function ResultsPage() {
     setFilterUserId,
     contentTypes,
     uniqueUsers,
+    isPolling,
     refetch: refetchJobs,
   } = useJobList();
 
@@ -236,6 +237,7 @@ export default function ResultsPage() {
             setFilterStatus={setFilterStatus}
             contentTypes={contentTypes}
             onSelectJob={handleSelectJob}
+            isPolling={isPolling}
             isAdmin={isAdmin}
             uniqueUsers={uniqueUsers}
             filterUserId={filterUserId}

@@ -57,6 +57,7 @@ interface JobListPanelProps {
   setFilterStatus: (status: string) => void;
   contentTypes: string[];
   onSelectJob: (jobId: string) => void;
+  isPolling?: boolean;
   // Admin-only props
   isAdmin?: boolean;
   uniqueUsers?: UniqueUser[];
@@ -77,6 +78,7 @@ export function JobListPanel({
   setFilterStatus,
   contentTypes,
   onSelectJob,
+  isPolling = false,
   isAdmin = false,
   uniqueUsers = [],
   filterUserId,
@@ -86,9 +88,29 @@ export function JobListPanel({
   return (
     <Card>
       <CardContent>
-        <Typography variant="h6" gutterBottom>
-          Jobs ({filteredJobs.length}/{jobs.length})
-        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+          <Typography variant="h6">
+            Jobs ({filteredJobs.length}/{jobs.length})
+          </Typography>
+          {isPolling && (
+            <Tooltip title="Refreshing…">
+              <Box
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  bgcolor: '#E8A238',
+                  flexShrink: 0,
+                  animation: 'amberPulse 1.5s ease-in-out infinite',
+                  '@keyframes amberPulse': {
+                    '0%, 100%': { opacity: 0.35, transform: 'scale(0.75)' },
+                    '50%': { opacity: 1, transform: 'scale(1)' },
+                  },
+                }}
+              />
+            </Tooltip>
+          )}
+        </Box>
 
         {/* Search and Filters */}
         <Box sx={{ mb: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -269,19 +291,26 @@ export function JobListPanel({
                     </Tooltip>
                   )}
                   {job.chain_status && job.chain_status !== 'all_completed' && (
-                    <Chip
-                      label={job.chain_status.replace(/_/g, ' ')}
-                      size="small"
-                      aria-label={`Chain status: ${job.chain_status}`}
-                      sx={{
-                        bgcolor: 'transparent',
-                        color: job.chain_status === 'failed' ? '#C45C3B' : '#6B6154',
-                        border: `1px solid ${job.chain_status === 'failed' ? '#C45C3B40' : '#2A251F'}`,
-                        fontFamily: 'var(--font-mono)', fontSize: '10px',
-                        borderRadius: '3px', height: 18,
-                        '& .MuiChip-label': { px: 0.75 },
-                      }}
-                    />
+                    <Tooltip
+                      title={job.chain_status === 'failed'
+                        ? (job.error_message || String(job.metadata?.error_message ?? ''))
+                        : ''}
+                      disableHoverListener={job.chain_status !== 'failed'}
+                    >
+                      <Chip
+                        label={job.chain_status.replace(/_/g, ' ')}
+                        size="small"
+                        aria-label={`Chain status: ${job.chain_status}`}
+                        sx={{
+                          bgcolor: 'transparent',
+                          color: job.chain_status === 'failed' ? '#C45C3B' : '#6B6154',
+                          border: `1px solid ${job.chain_status === 'failed' ? '#C45C3B40' : '#2A251F'}`,
+                          fontFamily: 'var(--font-mono)', fontSize: '10px',
+                          borderRadius: '3px', height: 18,
+                          '& .MuiChip-label': { px: 0.75 },
+                        }}
+                      />
+                    </Tooltip>
                   )}
                 </Box>
               </ListItemButton>

@@ -12,6 +12,7 @@ export interface JobMetadata {
   blog_type?: string;
   title?: string;
   status?: string;
+  error_message?: string;
   parent_job_id?: string;
   subjob_ids?: string[];
   resume_job_id?: string;

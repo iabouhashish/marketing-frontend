@@ -122,6 +122,30 @@ export function JobDetailsPanel({
           />
         )}
 
+        {/* Worker crash error banner */}
+        {selectedJob.metadata.status === 'failed' && selectedJob.metadata.error_message && (
+          <Box
+            sx={{
+              mb: 3, mt: 2,
+              p: 2,
+              bgcolor: '#2A1A1A',
+              border: '1px solid #C45C3B40',
+              borderRadius: 1,
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 1.5,
+            }}
+          >
+            <Typography sx={{ color: '#C45C3B', fontWeight: 600, flexShrink: 0 }}>
+              ⚠ Job Failed
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#C45C3B', flex: 1, wordBreak: 'break-word' }}>
+              {selectedJob.metadata.error_message}
+            </Typography>
+            <CopyButton text={selectedJob.metadata.error_message} label="Error message" />
+          </Box>
+        )}
+
         {/* Failed Optional Steps */}
         {selectedJob.metadata.failed_steps && selectedJob.metadata.failed_steps.length > 0 && (
           <Box sx={{ mb: 3, mt: 3 }}>

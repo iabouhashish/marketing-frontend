@@ -23,7 +23,7 @@ import { DashboardAppBar } from '@/components/layout/DashboardAppBar'
 const mockUsePathname = usePathname as jest.MockedFunction<typeof usePathname>
 const mockUsePendingApprovals = usePendingApprovals as jest.MockedFunction<typeof usePendingApprovals>
 
-const NAV_LABELS = ['Jobs', 'Content', 'Pipeline', 'Approvals', 'Brand Kit', 'Settings']
+const NAV_LABELS = ['Jobs', 'Content', 'Pipeline', 'Approvals', 'Brand Kit', 'Competitor', 'Upload', 'Internal Docs', 'Settings']
 
 describe('DashboardAppBar', () => {
   beforeEach(() => {
@@ -32,14 +32,15 @@ describe('DashboardAppBar', () => {
     mockUsePendingApprovals.mockReturnValue({ data: { data: { pending: 0 } } } as any)
   })
 
-  it('renders all 6 nav items', () => {
+  it('renders all nav items', () => {
     render(<DashboardAppBar />)
     NAV_LABELS.forEach((label) => {
       expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1)
     })
   })
 
-  it('marks Jobs as active (aria-current=page) when on root path', () => {
+  it('marks Jobs as active (aria-current=page) when on /results', () => {
+    mockUsePathname.mockReturnValue('/results')
     render(<DashboardAppBar />)
     const jobsButtons = screen.getAllByRole('button', { name: 'Jobs' })
     const activeBtn = jobsButtons.find((el) => el.getAttribute('aria-current') === 'page')

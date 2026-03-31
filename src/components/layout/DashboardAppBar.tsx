@@ -18,16 +18,18 @@ import { UserProfile } from '@/components/auth/UserProfile'
 import { usePendingApprovals } from '@/hooks/useApi'
 
 const NAV_ITEMS = [
-  { label: 'Jobs', path: '/' },
+  { label: 'Jobs', path: '/results' },
   { label: 'Content', path: '/content' },
   { label: 'Pipeline', path: '/pipeline' },
   { label: 'Approvals', path: '/approvals' },
   { label: 'Brand Kit', path: '/brand-kit' },
+  { label: 'Competitor', path: '/competitor-research' },
+  { label: 'Upload', path: '/upload' },
+  { label: 'Internal Docs', path: '/internal-docs' },
   { label: 'Settings', path: '/settings' },
 ]
 
 function isActivePath(itemPath: string, pathname: string) {
-  if (itemPath === '/') return pathname === '/'
   return pathname.startsWith(itemPath)
 }
 
@@ -79,9 +81,9 @@ export function DashboardAppBar() {
           <Box
             role="button"
             tabIndex={0}
-            onClick={() => navigate('/')}
-            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/') }}
-            aria-label="Go to home"
+            onClick={() => navigate('/results')}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/results') }}
+            aria-label="Go to jobs"
             sx={{
               display: 'flex',
               alignItems: 'center',
