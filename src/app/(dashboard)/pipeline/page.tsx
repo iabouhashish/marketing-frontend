@@ -87,6 +87,7 @@ export default function PipelinePage() {
               color: '#6B6154',
               borderColor: '#2A251F',
               fontSize: '13px',
+              minHeight: '44px',
               '&:hover': { borderColor: '#E8A238', color: '#F0E8D8' },
             }}
           >
@@ -96,6 +97,13 @@ export default function PipelinePage() {
             variant="outlined"
             startIcon={<SettingsApplicationsIcon />}
             onClick={() => router.push('/pipeline/steps')}
+            sx={{
+              color: '#6B6154',
+              borderColor: '#2A251F',
+              fontSize: '13px',
+              minHeight: '44px',
+              '&:hover': { borderColor: '#E8A238', color: '#F0E8D8' },
+            }}
           >
             Execute Individual Steps
           </Button>

@@ -80,6 +80,7 @@ export default function DashboardPage() {
             borderRadius: '6px',
             px: 2,
             py: 1,
+            minHeight: '44px',
             '&:hover': { bgcolor: '#D4922E' },
             transition: 'background-color 75ms',
           }}
@@ -147,6 +148,7 @@ export default function DashboardPage() {
               fontWeight: 500,
               px: 1.5,
               py: 0.5,
+              minHeight: '44px',
               borderRadius: '4px',
               bgcolor: 'transparent',
               '&:hover': { bgcolor: '#E8A23810' },
@@ -179,7 +181,7 @@ export default function DashboardPage() {
           <Button
             variant="outlined"
             onClick={() => refetch()}
-            sx={{ color: '#C45C3B', borderColor: '#C45C3B', fontSize: '13px' }}
+            sx={{ color: '#C45C3B', borderColor: '#C45C3B', fontSize: '13px', minHeight: '44px' }}
           >
             Retry
           </Button>
@@ -212,6 +214,7 @@ export default function DashboardPage() {
               borderRadius: '6px',
               px: 2,
               py: 1,
+              minHeight: '44px',
               '&:hover': { bgcolor: '#D4922E' },
             }}
           >
