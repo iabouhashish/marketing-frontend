@@ -15,7 +15,7 @@ import Typography from '@mui/material/Typography'
 import MenuIcon from '@mui/icons-material/Menu'
 import CloseIcon from '@mui/icons-material/Close'
 import { UserProfile } from '@/components/auth/UserProfile'
-import { usePendingApprovals } from '@/hooks/useApi'
+import { useGlobalPendingApprovals } from '@/hooks/useApi'
 
 const NAV_ITEMS = [
   { label: 'Jobs', path: '/results' },
@@ -23,9 +23,6 @@ const NAV_ITEMS = [
   { label: 'Pipeline', path: '/pipeline' },
   { label: 'Approvals', path: '/approvals' },
   { label: 'Brand Kit', path: '/brand-kit' },
-  { label: 'Competitor', path: '/competitor-research' },
-  { label: 'Upload', path: '/upload' },
-  { label: 'Internal Docs', path: '/internal-docs' },
   { label: 'Settings', path: '/settings' },
 ]
 
@@ -37,7 +34,7 @@ export function DashboardAppBar() {
   const pathname = usePathname()
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const { data: pendingData } = usePendingApprovals(undefined, true)
+  const { data: pendingData } = useGlobalPendingApprovals()
   const pendingCount = pendingData?.data?.pending || 0
 
   const navigate = (path: string) => {

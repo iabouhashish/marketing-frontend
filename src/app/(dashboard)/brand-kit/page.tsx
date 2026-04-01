@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   Box,
   Container,
@@ -60,6 +61,7 @@ function TabPanel(props: TabPanelProps) {
 }
 
 export default function BrandKitPage() {
+  const router = useRouter()
   const { data: configData, isLoading, error, refetch } = useBrandKitConfig()
   const { data: versionsData } = useBrandKitVersions()
   const createOrUpdateMutation = useCreateOrUpdateBrandKitConfig()
@@ -264,6 +266,19 @@ export default function BrandKitPage() {
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => router.push('/internal-docs')}
+            sx={{
+              color: '#6B6154',
+              borderColor: '#2A251F',
+              fontSize: '13px',
+              '&:hover': { borderColor: '#E8A238', color: '#F0E8D8' },
+            }}
+          >
+            Internal Docs →
+          </Button>
           {!config && !isCreating && (
             <>
               <Button

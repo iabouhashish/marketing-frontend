@@ -122,6 +122,10 @@ export function usePendingApprovals(jobId?: string, enabled: boolean = true) {
   })
 }
 
+export function useGlobalPendingApprovals() {
+  return usePendingApprovals(undefined, true)
+}
+
 export function useApproval(approvalId: string) {
   return useQuery({
     queryKey: ['approvals', approvalId],

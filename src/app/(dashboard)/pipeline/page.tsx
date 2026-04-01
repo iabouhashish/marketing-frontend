@@ -78,14 +78,28 @@ export default function PipelinePage() {
             Monitor and control your content processing pipeline
           </Typography>
         </Box>
-        <Button
-          variant="outlined"
-          startIcon={<SettingsApplicationsIcon />}
-          onClick={() => router.push('/pipeline/steps')}
-          sx={{ mt: 1 }}
-        >
-          Execute Individual Steps
-        </Button>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mt: 1 }}>
+          <Button
+            variant="outlined"
+            size="small"
+            onClick={() => router.push('/upload')}
+            sx={{
+              color: '#6B6154',
+              borderColor: '#2A251F',
+              fontSize: '13px',
+              '&:hover': { borderColor: '#E8A238', color: '#F0E8D8' },
+            }}
+          >
+            Upload Content
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<SettingsApplicationsIcon />}
+            onClick={() => router.push('/pipeline/steps')}
+          >
+            Execute Individual Steps
+          </Button>
+        </Box>
       </Box>
 
       {/* Stats Grid */}

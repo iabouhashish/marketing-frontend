@@ -9,7 +9,7 @@ jest.mock('next/navigation', () => ({
 }))
 
 jest.mock('@/hooks/useApi', () => ({
-  usePendingApprovals: jest.fn(),
+  useGlobalPendingApprovals: jest.fn(),
 }))
 
 jest.mock('@/components/auth/UserProfile', () => ({
@@ -17,25 +17,29 @@ jest.mock('@/components/auth/UserProfile', () => ({
 }))
 
 import { usePathname } from 'next/navigation'
-import { usePendingApprovals } from '@/hooks/useApi'
+import { useGlobalPendingApprovals } from '@/hooks/useApi'
 import { DashboardAppBar } from '@/components/layout/DashboardAppBar'
 
 const mockUsePathname = usePathname as jest.MockedFunction<typeof usePathname>
-const mockUsePendingApprovals = usePendingApprovals as jest.MockedFunction<typeof usePendingApprovals>
+const mockUseGlobalPendingApprovals = useGlobalPendingApprovals as jest.MockedFunction<typeof useGlobalPendingApprovals>
 
-const NAV_LABELS = ['Jobs', 'Content', 'Pipeline', 'Approvals', 'Brand Kit', 'Competitor', 'Upload', 'Internal Docs', 'Settings']
+const NAV_LABELS = ['Jobs', 'Content', 'Pipeline', 'Approvals', 'Brand Kit', 'Settings']
+const REMOVED_NAV_LABELS = ['Competitor', 'Upload', 'Internal Docs']
 
 describe('DashboardAppBar', () => {
   beforeEach(() => {
     jest.clearAllMocks()
     mockUsePathname.mockReturnValue('/')
-    mockUsePendingApprovals.mockReturnValue({ data: { data: { pending: 0 } } } as any)
+    mockUseGlobalPendingApprovals.mockReturnValue({ data: { data: { pending: 0 } } } as any)
   })
 
   it('renders all nav items', () => {
     render(<DashboardAppBar />)
     NAV_LABELS.forEach((label) => {
       expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(1)
+    })
+    REMOVED_NAV_LABELS.forEach((label) => {
+      expect(screen.queryByText(label)).toBeNull()
     })
   })
 
@@ -54,7 +58,7 @@ describe('DashboardAppBar', () => {
 
   it('shows pending count badge on Approvals when pendingCount > 0', () => {
     mockUsePathname.mockReturnValue('/approvals')
-    mockUsePendingApprovals.mockReturnValue({ data: { data: { pending: 3 } } } as any)
+    mockUseGlobalPendingApprovals.mockReturnValue({ data: { data: { pending: 3 } } } as any)
     render(<DashboardAppBar />)
     const badges = screen.getAllByText('3')
     expect(badges.length).toBeGreaterThanOrEqual(1)
