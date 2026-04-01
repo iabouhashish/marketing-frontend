@@ -163,6 +163,6 @@ export function useJobList(): UseJobListReturn {
     contentTypes,
     uniqueUsers,
     isPolling: jobs.some((j) => j.status === 'processing'),
-    refetch: fetchJobs,
+    refetch: () => fetchJobs(true),
   };
 }

@@ -131,12 +131,6 @@ export function EnhancedProgress({ job, stepInfo = [], sseConnected = false, sse
             </div>
           )}
 
-          {/* Model Used */}
-          {job.metadata?.pipeline_config && (
-            <div className="text-xs text-gray-500">
-              Model: {job.metadata.pipeline_config.default_model || 'gpt-5.1'}
-            </div>
-          )}
         </div>
       </CardContent>
     </Card>

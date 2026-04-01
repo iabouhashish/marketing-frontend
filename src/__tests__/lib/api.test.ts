@@ -1,4 +1,4 @@
-import { apiClient } from '@/lib/api'
+import { apiClient, api } from '@/lib/api'
 import { authClient } from '@/lib/auth-client'
 
 jest.mock('@/lib/auth-client', () => ({
@@ -56,5 +56,34 @@ describe('API Client', () => {
     }
 
     expect(config.headers['Authorization']).toBeUndefined()
+  })
+})
+
+describe('api.deleteJobsBefore', () => {
+  let deleteSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    deleteSpy = jest.spyOn(apiClient, 'delete').mockResolvedValue({
+      data: { success: true, message: 'Deleted', deleted_count: 3, approvals_rejected: 1, before: '2025-01-01T00:00:00.000Z' },
+    } as any)
+  })
+
+  afterEach(() => {
+    deleteSpy.mockRestore()
+  })
+
+  it('calls DELETE /v1/jobs/before with before as a query param', async () => {
+    const isoDate = '2025-01-01T00:00:00.000Z'
+    await api.deleteJobsBefore(isoDate)
+
+    expect(deleteSpy).toHaveBeenCalledWith('/v1/jobs/before', { params: { before: isoDate } })
+  })
+
+  it('returns the response data from the server', async () => {
+    const result = await api.deleteJobsBefore('2025-06-01T12:00:00.000Z')
+
+    expect(result.data.deleted_count).toBe(3)
+    expect(result.data.approvals_rejected).toBe(1)
+    expect(result.data.success).toBe(true)
   })
 })
