@@ -257,7 +257,7 @@ export default function DashboardPage() {
                     color: chipColor.text,
                     fontFamily: 'var(--font-mono)',
                     fontSize: '11px',
-                    borderRadius: '3px',
+                    borderRadius: '4px',
                     height: '20px',
                   }}
                 />
