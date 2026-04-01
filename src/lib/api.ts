@@ -435,6 +435,9 @@ export const api = {
 
   deleteAllJobs: (): Promise<AxiosResponse<{ success: boolean; message: string; deleted_count: number }>> =>
     apiClient.delete('/v1/jobs/all'),
+
+  deleteJobsBefore: (before: string): Promise<AxiosResponse<{ success: boolean; message: string; deleted_count: number; approvals_rejected: number; before: string }>> =>
+    apiClient.delete('/v1/jobs/before', { params: { before } }),
   
   resumeJob: (jobId: string): Promise<AxiosResponse<{ success: boolean; message: string; original_job_id: string; resume_job_id: string; resuming_from_step: number; resuming_from_step_name: string }>> => 
     apiClient.post(`/v1/jobs/${jobId}/resume`),

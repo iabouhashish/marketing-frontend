@@ -318,6 +318,18 @@ export function useDeleteAllJobs() {
   })
 }
 
+export function useDeleteJobsBefore() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (before: string) => api.deleteJobsBefore(before),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      queryClient.invalidateQueries({ queryKey: ['analytics'] })
+    },
+  })
+}
+
 // Analytics Hooks
 export function useDashboardStats(userId?: string) {
   return useQuery({
