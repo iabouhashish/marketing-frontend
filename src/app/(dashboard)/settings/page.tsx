@@ -12,12 +12,19 @@ import {
   Button,
   Alert,
   CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  TextField,
 } from '@mui/material'
 import { useAuth } from '@/hooks/useAuth'
 import {
   Save as SaveIcon,
   RestartAlt as ResetIcon,
   Settings as SettingsIcon,
+  DeleteForever as DeleteIcon,
 } from '@mui/icons-material'
 import { OptionalStepsSettings } from '@/components/settings/optional-steps-settings'
 import { RetryStrategySettings } from '@/components/settings/retry-strategy-settings'
@@ -27,6 +34,7 @@ import { ApprovalSettings } from '@/components/settings/approval-settings'
 import { ConfigVersioning } from '@/components/settings/config-versioning'
 import { ProviderSettings } from '@/components/settings/provider-settings'
 import { ProfoundSettings } from '@/components/settings/profound-settings'
+import { useDeleteJobsBefore } from '@/hooks/useApi'
 import { showSuccessToast, showErrorToast } from '@/lib/toast-utils'
 import { loadPipelineSettings, savePipelineSettings } from '@/lib/pipeline-settings'
 import { savePipelineConfigVersion } from '@/lib/pipeline-config-versioning'
@@ -76,6 +84,9 @@ export default function SettingsPage() {
       half_open_max_calls: 3,
     },
   })
+  const [deleteBeforeDate, setDeleteBeforeDate] = useState<string>('')
+  const [deleteBeforeDialogOpen, setDeleteBeforeDialogOpen] = useState(false)
+  const deleteJobsBeforeMutation = useDeleteJobsBefore()
   const [hasChanges, setHasChanges] = useState(false)
   const [hasApprovalChanges, setHasApprovalChanges] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -392,17 +403,83 @@ export default function SettingsPage() {
           <TabPanel value={activeTab} tabId="analytics">
             {isAdmin ? (
               <Box>
-                <Typography variant="h6" sx={{ mb: 2 }}>Analytics</Typography>
-                <Typography variant="body2" color="text.secondary">
-                  Pipeline analytics and performance metrics. Charts and usage data will appear here.
-                </Typography>
+                <Typography variant="h6" sx={{ mb: 3 }}>Job Management</Typography>
+
+                {/* Delete jobs before date */}
+                <Card variant="outlined" sx={{ p: 2, mb: 2, borderColor: 'warning.main' }}>
+                  <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 1 }}>
+                    Delete Jobs Before Date
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                    Permanently remove all jobs created before a specific date and time. This cannot be undone.
+                    Pending approvals for affected jobs will be rejected automatically.
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                    <TextField
+                      label="Delete jobs before"
+                      type="datetime-local"
+                      value={deleteBeforeDate}
+                      onChange={(e) => setDeleteBeforeDate(e.target.value)}
+                      size="small"
+                      InputLabelProps={{ shrink: true }}
+                      sx={{ minWidth: 240 }}
+                    />
+                    <Button
+                      variant="contained"
+                      color="warning"
+                      startIcon={<DeleteIcon />}
+                      disabled={!deleteBeforeDate || deleteJobsBeforeMutation.isPending}
+                      onClick={() => setDeleteBeforeDialogOpen(true)}
+                    >
+                      {deleteJobsBeforeMutation.isPending ? 'Deleting…' : 'Delete Jobs'}
+                    </Button>
+                  </Box>
+                </Card>
               </Box>
             ) : (
               <Typography variant="body2" color="text.secondary">
-                Analytics is only available to administrators.
+                This section is only available to administrators.
               </Typography>
             )}
           </TabPanel>
+
+          {/* Delete before date confirmation dialog */}
+          <Dialog open={deleteBeforeDialogOpen} onClose={() => setDeleteBeforeDialogOpen(false)}>
+            <DialogTitle>Confirm Bulk Job Deletion</DialogTitle>
+            <DialogContent>
+              <DialogContentText>
+                This will permanently delete all jobs created before{' '}
+                <strong>{deleteBeforeDate ? new Date(deleteBeforeDate).toLocaleString() : ''}</strong>.
+                <br /><br />
+                Pending approvals for affected jobs will be automatically rejected. This action cannot be undone.
+              </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={() => setDeleteBeforeDialogOpen(false)}>Cancel</Button>
+              <Button
+                color="warning"
+                variant="contained"
+                disabled={deleteJobsBeforeMutation.isPending}
+                onClick={async () => {
+                  setDeleteBeforeDialogOpen(false)
+                  try {
+                    // Convert local datetime string to ISO 8601 UTC
+                    const isoDate = new Date(deleteBeforeDate).toISOString()
+                    const result = await deleteJobsBeforeMutation.mutateAsync(isoDate)
+                    showSuccessToast(
+                      `Deleted ${result.data.deleted_count} job(s)` +
+                      (result.data.approvals_rejected ? ` and rejected ${result.data.approvals_rejected} approval(s)` : '')
+                    )
+                    setDeleteBeforeDate('')
+                  } catch {
+                    showErrorToast('Failed to delete jobs. Please try again.')
+                  }
+                }}
+              >
+                Delete Jobs
+              </Button>
+            </DialogActions>
+          </Dialog>
 
           <TabPanel value={activeTab} tabId="competitor-research">
             <Box>
