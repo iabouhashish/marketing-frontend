@@ -1,42 +1,19 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import {
-  Box,
-  Container,
-  Typography,
-  Card,
-  CardContent,
-  CardActionArea,
-  Button,
-  Chip,
-  CircularProgress,
-  Alert,
-  Stack,
-  Divider,
-} from '@mui/material'
-import AddIcon from '@mui/icons-material/Add'
-import TravelExploreIcon from '@mui/icons-material/TravelExplore'
-import CheckCircleIcon from '@mui/icons-material/CheckCircle'
-import HourglassEmptyIcon from '@mui/icons-material/HourglassEmpty'
-import ErrorIcon from '@mui/icons-material/Error'
-import AutorenewIcon from '@mui/icons-material/Autorenew'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
+import Skeleton from '@mui/material/Skeleton'
 import { useCompetitorResearchJobs } from '@/hooks/useApi'
 import type { CompetitorResearchListItem } from '@/types/api'
 
-function statusChip(status: string) {
-  switch (status) {
-    case 'completed':
-      return <Chip icon={<CheckCircleIcon />} label="Completed" color="success" size="small" />
-    case 'processing':
-      return <Chip icon={<AutorenewIcon />} label="Processing" color="info" size="small" />
-    case 'pending':
-      return <Chip icon={<HourglassEmptyIcon />} label="Pending" color="warning" size="small" />
-    case 'failed':
-      return <Chip icon={<ErrorIcon />} label="Failed" color="error" size="small" />
-    default:
-      return <Chip label={status} size="small" />
-  }
+const STATUS_STYLES: Record<string, { bg: string; text: string; label: string }> = {
+  completed:  { bg: '#4A7C6F20', text: '#4A7C6F', label: 'Completed' },
+  processing: { bg: '#E8A23820', text: '#E8A238', label: 'Running' },
+  pending:    { bg: '#E8A23820', text: '#E8A238', label: 'Queued' },
+  failed:     { bg: '#C45C3B20', text: '#C45C3B', label: 'Failed' },
 }
 
 function formatDate(dateStr: string) {
@@ -49,107 +26,214 @@ function formatDate(dateStr: string) {
   })
 }
 
+function timeAgo(dateStr: string) {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const days = Math.floor(diff / 86400000)
+  if (days === 0) {
+    const hours = Math.floor(diff / 3600000)
+    if (hours === 0) return 'just now'
+    return `${hours}h ago`
+  }
+  if (days === 1) return 'yesterday'
+  if (days < 30) return `${days}d ago`
+  return formatDate(dateStr)
+}
+
 export default function CompetitorResearchPage() {
   const router = useRouter()
-  const { data, isLoading, error, refetch } = useCompetitorResearchJobs()
+  const { data, isLoading, isError, refetch } = useCompetitorResearchJobs()
 
   const jobs: CompetitorResearchListItem[] = data?.data ?? []
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
+    <Box sx={{ maxWidth: 720, mx: 'auto', pt: 4, px: 2 }}>
       {/* Header */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 4 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <TravelExploreIcon sx={{ fontSize: 32, color: 'primary.main' }} />
-          <Box>
-            <Typography variant="h4" fontWeight={700}>
-              Competitor Research
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Analyze why competitors&apos; blogs and social posts perform well
-            </Typography>
-          </Box>
-        </Box>
-        <Button
-          variant="contained"
-          startIcon={<AddIcon />}
-          onClick={() => router.push('/competitor-research/new')}
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 0.5 }}>
+        <Typography
+          sx={{
+            fontFamily: 'Instrument Serif, serif',
+            fontSize: '28px',
+            lineHeight: 1.2,
+            color: '#F0E8D8',
+          }}
         >
-          New Research
+          Competitor Research
+        </Typography>
+        <Button
+          onClick={() => router.push('/competitor-research/new')}
+          sx={{
+            bgcolor: '#E8A238',
+            color: '#0F0D0A',
+            fontFamily: 'var(--font-sans)',
+            fontWeight: 600,
+            fontSize: '13px',
+            borderRadius: '6px',
+            px: 2,
+            py: 1,
+            minHeight: '44px',
+            '&:hover': { bgcolor: '#D4922E' },
+            transition: 'background-color 75ms',
+          }}
+        >
+          + New Analysis
         </Button>
       </Box>
+      <Typography
+        sx={{ fontFamily: 'var(--font-sans)', fontSize: '13px', color: '#6B6154', mb: 3 }}
+      >
+        Analyze why competitors&apos; content performs well
+      </Typography>
 
       {/* Loading */}
       {isLoading && (
-        <Box sx={{ display: 'flex', justifyContent: 'center', py: 8 }}>
-          <CircularProgress />
+        <Box>
+          {[0, 1, 2].map((i) => (
+            <Skeleton
+              key={i}
+              variant="rectangular"
+              height={64}
+              sx={{ bgcolor: '#2A251F', borderRadius: '4px', mb: 1 }}
+            />
+          ))}
         </Box>
       )}
 
       {/* Error */}
-      {error && (
-        <Alert severity="error" action={<Button onClick={() => refetch()}>Retry</Button>}>
-          Failed to load research jobs.
-        </Alert>
+      {isError && (
+        <Box>
+          <Typography sx={{ color: '#C45C3B', fontFamily: 'var(--font-sans)', fontSize: '14px', mb: 1 }}>
+            Couldn&apos;t load analyses
+          </Typography>
+          <Button
+            variant="outlined"
+            onClick={() => refetch()}
+            sx={{ color: '#C45C3B', borderColor: '#C45C3B', fontSize: '13px', minHeight: '44px' }}
+          >
+            Retry
+          </Button>
+        </Box>
       )}
 
       {/* Empty state */}
-      {!isLoading && !error && jobs.length === 0 && (
-        <Card sx={{ textAlign: 'center', py: 8 }}>
-          <CardContent>
-            <TravelExploreIcon sx={{ fontSize: 64, color: 'text.disabled', mb: 2 }} />
-            <Typography variant="h6" color="text.secondary" gutterBottom>
-              No competitor research yet
-            </Typography>
-            <Typography variant="body2" color="text.disabled" sx={{ mb: 3 }}>
-              Analyze your competitors&apos; blogs and social posts to discover what makes their
-              content perform well.
-            </Typography>
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => router.push('/competitor-research/new')}
-            >
-              Start your first analysis
-            </Button>
-          </CardContent>
-        </Card>
+      {!isLoading && !isError && jobs.length === 0 && (
+        <Box sx={{ pt: 6 }}>
+          <Typography
+            sx={{
+              fontFamily: 'Instrument Serif, serif',
+              fontSize: '22px',
+              color: '#F0E8D8',
+              mb: 1,
+            }}
+          >
+            No analyses yet.
+          </Typography>
+          <Typography sx={{ fontFamily: 'var(--font-sans)', fontSize: '14px', color: '#6B6154', mb: 3 }}>
+            Run your first competitor analysis to see what&apos;s working in your niche.
+          </Typography>
+          <Button
+            onClick={() => router.push('/competitor-research/new')}
+            sx={{
+              bgcolor: '#E8A238',
+              color: '#0F0D0A',
+              fontFamily: 'var(--font-sans)',
+              fontWeight: 600,
+              fontSize: '13px',
+              borderRadius: '6px',
+              px: 2,
+              py: 1,
+              minHeight: '44px',
+              '&:hover': { bgcolor: '#D4922E' },
+            }}
+          >
+            + New Analysis
+          </Button>
+        </Box>
       )}
 
       {/* Jobs list */}
-      {!isLoading && jobs.length > 0 && (
-        <Stack spacing={2}>
-          {jobs.map((job) => (
-            <Card key={job.job_id} variant="outlined">
-              <CardActionArea onClick={() => router.push(`/competitor-research/${job.job_id}`)}>
-                <CardContent>
-                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
-                    <Box sx={{ flexGrow: 1, minWidth: 0 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
-                        {statusChip(job.status)}
-                        <Chip
-                          label={job.content_type}
-                          size="small"
-                          variant="outlined"
-                          sx={{ textTransform: 'capitalize' }}
-                        />
-                      </Box>
-                      <Typography variant="body1" fontWeight={600} noWrap>
-                        {job.your_niche ? `${job.your_niche} — ` : ''}
-                        {job.competitor_count} competitor{job.competitor_count !== 1 ? 's' : ''} analyzed
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Created {formatDate(job.created_at)}
-                        {job.completed_at && ` · Completed ${formatDate(job.completed_at)}`}
-                      </Typography>
-                    </Box>
-                  </Box>
-                </CardContent>
-              </CardActionArea>
-            </Card>
-          ))}
-        </Stack>
+      {!isLoading && !isError && jobs.length > 0 && (
+        <Box>
+          {jobs.map((job) => {
+            const s = STATUS_STYLES[job.status] ?? { bg: 'transparent', text: '#4A4540', label: job.status }
+            const lastRun = job.completed_at ?? job.created_at
+            return (
+              <Box
+                key={job.job_id}
+                component="button"
+                onClick={() => router.push(`/competitor-research/${job.job_id}`)}
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  py: 1.5,
+                  px: 0,
+                  background: 'none',
+                  border: 'none',
+                  borderBottom: '1px solid #1A1713',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  gap: 2,
+                  '&:hover .job-title': { color: '#F0E8D8' },
+                }}
+              >
+                <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+                  <Typography
+                    className="job-title"
+                    sx={{
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: '13px',
+                      color: '#C8BFB0',
+                      fontWeight: 500,
+                      transition: 'color 75ms',
+                      mb: 0.25,
+                      textTransform: 'capitalize',
+                    }}
+                  >
+                    {job.your_niche || 'Unnamed analysis'}
+                  </Typography>
+                  <Typography
+                    sx={{
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '11px',
+                      color: '#4A4540',
+                    }}
+                  >
+                    {job.competitor_count} competitor{job.competitor_count !== 1 ? 's' : ''}
+                    {' · '}
+                    {job.content_type.replace('_', ' ')}
+                    {' · '}
+                    {job.completed_at ? `last run ${timeAgo(lastRun)}` : `started ${timeAgo(job.created_at)}`}
+                  </Typography>
+                </Box>
+                <Chip
+                  label={s.label}
+                  size="small"
+                  sx={{
+                    bgcolor: s.bg,
+                    color: s.text,
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: '11px',
+                    borderRadius: '4px',
+                    height: '20px',
+                    flexShrink: 0,
+                  }}
+                />
+              </Box>
+            )
+          })}
+          <Typography
+            sx={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '11px',
+              color: '#4A4540',
+              mt: 2,
+            }}
+          >
+            {jobs.length} analysis{jobs.length !== 1 ? 'es' : ''}
+          </Typography>
+        </Box>
       )}
-    </Container>
+    </Box>
   )
 }
