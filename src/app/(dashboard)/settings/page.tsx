@@ -246,6 +246,27 @@ export default function SettingsPage() {
     setActiveTab(newValue)
   }
 
+  const handleDeleteJobsBeforeConfirm = async () => {
+    const d = new Date(deleteBeforeDate)
+    if (isNaN(d.getTime())) {
+      showErrorToast('Invalid date selected.')
+      return
+    }
+    setDeleteBeforeDialogOpen(false)
+    try {
+      const isoDate = d.toISOString()
+      const result = await deleteJobsBeforeMutation.mutateAsync(isoDate)
+      showSuccessToast(
+        `Deleted ${result.data.deleted_count} job(s)` +
+        (result.data.approvals_rejected ? ` and rejected ${result.data.approvals_rejected} approval(s)` : '')
+      )
+      setDeleteBeforeDate('')
+    } catch {
+      showErrorToast('Failed to delete jobs. Please try again.')
+      setDeleteBeforeDate('')
+    }
+  }
+
   if (isLoading) {
     return (
       <Container maxWidth="lg" sx={{ py: 4, textAlign: 'center' }}>
@@ -457,21 +478,7 @@ export default function SettingsPage() {
                 color="warning"
                 variant="contained"
                 disabled={deleteJobsBeforeMutation.isPending}
-                onClick={async () => {
-                  setDeleteBeforeDialogOpen(false)
-                  try {
-                    // Convert local datetime string to ISO 8601 UTC
-                    const isoDate = new Date(deleteBeforeDate).toISOString()
-                    const result = await deleteJobsBeforeMutation.mutateAsync(isoDate)
-                    showSuccessToast(
-                      `Deleted ${result.data.deleted_count} job(s)` +
-                      (result.data.approvals_rejected ? ` and rejected ${result.data.approvals_rejected} approval(s)` : '')
-                    )
-                    setDeleteBeforeDate('')
-                  } catch {
-                    showErrorToast('Failed to delete jobs. Please try again.')
-                  }
-                }}
+                onClick={handleDeleteJobsBeforeConfirm}
               >
                 Delete Jobs
               </Button>
