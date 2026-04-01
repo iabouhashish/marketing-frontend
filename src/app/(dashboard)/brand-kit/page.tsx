@@ -239,15 +239,6 @@ export default function BrandKitPage() {
     setEditConfig(null)
   }
 
-  if (isLoading) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 4, textAlign: 'center' }}>
-        <CircularProgress />
-        <Typography sx={{ mt: 2 }}>Loading brand kit configuration...</Typography>
-      </Container>
-    )
-  }
-
   const displayConfig = isEditing || isCreating ? editConfig : config
 
   return (
@@ -319,13 +310,20 @@ export default function BrandKitPage() {
         </Box>
       </Box>
 
+      {isLoading && (
+        <Box sx={{ textAlign: 'center', pt: 4 }}>
+          <CircularProgress />
+          <Typography sx={{ mt: 2 }}>Loading brand kit configuration...</Typography>
+        </Box>
+      )}
+
       {error && (
         <Alert severity="error" sx={{ mb: 3 }}>
           {error instanceof Error ? error.message : 'Failed to load configuration'}
         </Alert>
       )}
 
-      {!config && !isCreating && (
+      {!isLoading && !config && !isCreating && (
         <Alert severity="warning" sx={{ mb: 3 }}>
           No brand kit configuration found. Create one manually or generate from analysis. 
           Pipelines will run without it but will show a warning.
