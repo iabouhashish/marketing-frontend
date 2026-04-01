@@ -8,7 +8,6 @@ const RETRY_STRATEGY_KEY = 'retry_strategy_config'
 export type { PipelineSettings }
 
 const DEFAULT_CONFIG: PipelineConfig = {
-  default_model: 'gpt-5.1',
   default_temperature: 0.7,
   default_max_retries: 2,
   step_configs: {},

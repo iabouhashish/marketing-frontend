@@ -23,7 +23,6 @@ export interface JobMetadata {
   current_step?: string;
   failed_steps?: string[];
   pipeline_config?: {
-    default_model?: string;
     step_configs?: Record<string, { model?: string; [key: string]: unknown }>;
     [key: string]: unknown;
   };

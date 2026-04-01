@@ -179,7 +179,6 @@ export interface EngineConfig {
 }
 
 export interface PipelineConfig {
-  default_model?: string
   default_temperature?: number
   default_max_retries?: number
   step_configs?: Record<string, PipelineStepConfig>

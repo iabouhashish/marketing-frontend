@@ -65,7 +65,6 @@ export default function SettingsPage() {
   const isAdmin = hasRole('admin')
   const [activeTab, setActiveTab] = useState<string>('providers')
   const [pipelineConfig, setPipelineConfig] = useState<PipelineConfig>({
-    default_model: 'gpt-5.1',
     default_temperature: 0.7,
     default_max_retries: 2,
     step_configs: {},
@@ -101,8 +100,7 @@ export default function SettingsPage() {
         try {
           const response = await api.getPipelineSettings()
           if (response.data) {
-            setPipelineConfig(response.data.pipeline_config || {
-              default_model: 'gpt-5.1',
+              setPipelineConfig(response.data.pipeline_config || {
               default_temperature: 0.7,
               default_max_retries: 2,
               step_configs: {},
@@ -221,7 +219,6 @@ export default function SettingsPage() {
 
   const handleReset = () => {
     const defaultConfig: PipelineConfig = {
-      default_model: 'gpt-5.1',
       default_temperature: 0.7,
       default_max_retries: 2,
       step_configs: {},
