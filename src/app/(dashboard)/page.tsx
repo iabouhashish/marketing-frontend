@@ -189,7 +189,7 @@ export default function DashboardPage() {
       )}
 
       {!isLoading && !isError && jobs.length === 0 && (
-        <Box sx={{ textAlign: 'center', pt: 6 }}>
+        <Box sx={{ pt: 6 }}>
           <Typography
             sx={{
               fontFamily: 'Instrument Serif, serif',
