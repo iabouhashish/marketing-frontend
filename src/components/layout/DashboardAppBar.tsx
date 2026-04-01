@@ -22,6 +22,7 @@ const NAV_ITEMS = [
   { label: 'Content', path: '/content' },
   { label: 'Pipeline', path: '/pipeline' },
   { label: 'Approvals', path: '/approvals' },
+  { label: 'Competitor', path: '/competitor-research' },
   { label: 'Brand Kit', path: '/brand-kit' },
   { label: 'Settings', path: '/settings' },
 ]

@@ -23,8 +23,8 @@ import { DashboardAppBar } from '@/components/layout/DashboardAppBar'
 const mockUsePathname = usePathname as jest.MockedFunction<typeof usePathname>
 const mockUseGlobalPendingApprovals = useGlobalPendingApprovals as jest.MockedFunction<typeof useGlobalPendingApprovals>
 
-const NAV_LABELS = ['Jobs', 'Content', 'Pipeline', 'Approvals', 'Brand Kit', 'Settings']
-const REMOVED_NAV_LABELS = ['Competitor', 'Upload', 'Internal Docs']
+const NAV_LABELS = ['Jobs', 'Content', 'Pipeline', 'Approvals', 'Competitor', 'Brand Kit', 'Settings']
+const REMOVED_NAV_LABELS = ['Upload', 'Internal Docs']
 
 describe('DashboardAppBar', () => {
   beforeEach(() => {
