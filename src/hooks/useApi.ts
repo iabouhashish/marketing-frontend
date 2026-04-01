@@ -326,6 +326,7 @@ export function useDeleteJobsBefore() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['jobs'] })
       queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      queryClient.invalidateQueries({ queryKey: ['approvals'] })
     },
   })
 }
