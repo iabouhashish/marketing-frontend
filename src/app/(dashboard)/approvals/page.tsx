@@ -337,6 +337,14 @@ export default function ApprovalsPage() {
                             <Typography variant="caption" color="text.secondary">
                               Created {formatDateTime(approval.created_at)}
                             </Typography>
+                            {approval.triggered_by && (
+                              <>
+                                <Typography variant="caption" color="text.disabled">•</Typography>
+                                <Typography variant="caption" color="text.secondary">
+                                  by {approval.triggered_by.username ?? approval.triggered_by.email ?? approval.triggered_by.user_id}
+                                </Typography>
+                              </>
+                            )}
                             {approval.job_id && (
                               <>
                                 <Typography variant="caption" color="text.disabled">•</Typography>

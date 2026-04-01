@@ -486,6 +486,11 @@ export interface ApprovalListItem {
   created_at: string
   reviewed_at?: string
   input_title?: string
+  triggered_by?: {
+    user_id: string
+    username?: string
+    email?: string
+  }
 }
 
 export interface PendingApprovalsResponse {
