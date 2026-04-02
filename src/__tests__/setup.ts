@@ -24,6 +24,22 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
+// Suppress known jsdom limitations that produce noise in CI but aren't real failures
+const originalWarn = console.warn.bind(console)
+beforeAll(() => {
+  console.warn = (...args: unknown[]) => {
+    const msg = typeof args[0] === 'string' ? args[0] : ''
+    // MUI Popover requires a laid-out DOM element as anchorEl; jsdom has no layout engine
+    if (msg.includes('MUI: The `anchorEl` prop provided to the component is invalid')) return
+    // Settings page intentionally falls back to localStorage when the API mock rejects
+    if (msg.includes('Failed to load settings from backend, using localStorage')) return
+    originalWarn(...args)
+  }
+})
+afterAll(() => {
+  console.warn = originalWarn
+})
+
 // Setup MSW if needed
 if (typeof window !== 'undefined') {
   // Browser environment setup
