@@ -527,6 +527,22 @@ export interface ApprovalStats {
   approval_rate: number
 }
 
+// Per-user settings
+export interface UserSettings {
+  disabled_steps?: string[] | null
+  require_approval?: boolean | null
+  approval_agents?: string[] | null
+  auto_approve_threshold?: number | null
+  approval_timeout_seconds?: number | null
+  preferred_temperature?: number | null
+}
+
+export interface UserSettingsResponse extends UserSettings {
+  user_id: string
+  created_at: string
+  updated_at: string
+}
+
 // Analytics Types
 export interface DashboardStats {
   total_content: number

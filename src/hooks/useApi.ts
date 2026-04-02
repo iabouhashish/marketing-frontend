@@ -547,3 +547,35 @@ export function useSubmitCompetitorResearch() {
     },
   })
 }
+
+// Per-user Settings Hooks
+export function useUserSettings() {
+  return useQuery({
+    queryKey: ['user-settings', 'me'],
+    queryFn: () => api.getUserSettings(),
+    retry: false, // 404 when no settings exist yet — don't retry
+  })
+}
+
+export function useUpdateUserSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (settings: import('@/types/api').UserSettings) =>
+      api.updateUserSettings(settings),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-settings', 'me'] })
+    },
+  })
+}
+
+// Content Item Deletion
+export function useDeleteContentItem() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ contentType, fileId }: { contentType: string; fileId: string }) =>
+      api.deleteContentItem(contentType, fileId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content-sources'] })
+    },
+  })
+}

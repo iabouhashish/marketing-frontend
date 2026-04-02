@@ -661,4 +661,15 @@ export const api = {
 
   getCrawledUrlContent: (jobId: string): Promise<AxiosResponse<import('@/types/api').CrawledUrlContent[]>> =>
     apiClient.get(`/v1/competitor-research/${jobId}/crawled-content`),
+
+  // Per-user settings
+  getUserSettings: (): Promise<AxiosResponse<import('@/types/api').UserSettingsResponse>> =>
+    apiClient.get('/v1/users/me/settings'),
+
+  updateUserSettings: (settings: import('@/types/api').UserSettings): Promise<AxiosResponse<import('@/types/api').UserSettingsResponse>> =>
+    apiClient.put('/v1/users/me/settings', settings),
+
+  // Content item deletion (uploaded files only)
+  deleteContentItem: (contentType: string, fileId: string): Promise<AxiosResponse<{ message: string; file_id: string }>> =>
+    apiClient.delete(`/v1/content/${contentType}/${fileId}`),
 }
