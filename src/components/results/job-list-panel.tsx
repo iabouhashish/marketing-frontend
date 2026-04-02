@@ -31,12 +31,12 @@ function getJobTitle(job: JobListItem): string {
 function getJobSubline(job: JobListItem): string {
   const date = job.completed_at || job.created_at;
   const dateStr = date ? formatTimestamp(date) : 'Unknown date';
-  const user = job.metadata?.triggered_by_username
-    ?? job.metadata?.triggered_by_email
-    ?? job.user_id
-    ?? job.triggered_by?.username
-    ?? job.triggered_by?.email
-    ?? null;
+  const user =
+    job.metadata?.triggered_by_username ||
+    job.triggered_by?.username ||
+    job.metadata?.triggered_by_email ||
+    job.triggered_by?.email ||
+    null;
   return user ? `${dateStr} · by ${user}` : dateStr;
 }
 

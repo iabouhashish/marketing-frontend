@@ -1,8 +1,11 @@
 import axios, { AxiosResponse, InternalAxiosRequestConfig } from 'axios'
 import { authClient } from './auth-client'
 
-// Get session using Better Auth
-const getSession = async () => {
+// Session cache to avoid hitting /auth/get-session on every API request
+let sessionCache: { session: Awaited<ReturnType<typeof _fetchSession>>; expiresAt: number } | null = null
+const SESSION_CACHE_TTL = 55_000 // 55 seconds — refresh before typical 60s token expiry
+
+const _fetchSession = async () => {
   if (typeof window === 'undefined') {
     console.log('[API] getSession called on server, returning null')
     return null
@@ -96,6 +99,20 @@ const getSession = async () => {
     })
     return null
   }
+}
+
+const getSession = async () => {
+  if (typeof window === 'undefined') return null
+  if (sessionCache && Date.now() < sessionCache.expiresAt) {
+    return sessionCache.session
+  }
+  const session = await _fetchSession()
+  sessionCache = { session, expiresAt: Date.now() + SESSION_CACHE_TTL }
+  return session
+}
+
+export function invalidateSessionCache() {
+  sessionCache = null
 }
 
 const getSignOut = async () => {
@@ -229,6 +246,7 @@ const LOGIN_GRACE_PERIOD = 10000 // 10 seconds grace period after login
 export function resetAuthErrorState() {
   authErrorHandled = false
   loginTimestamp = Date.now()
+  invalidateSessionCache()
   console.log('[API] Auth error state reset, grace period started')
 }
 
@@ -282,6 +300,9 @@ apiClient.interceptors.response.use(
           return Promise.reject(error)
         }
         
+        // Clear session cache so next login fetches a fresh token
+        invalidateSessionCache()
+
         // Mark that we're handling an auth error
         authErrorHandled = true
         console.log('[API] Marking auth error as handled, will sign out and redirect')

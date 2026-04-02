@@ -117,6 +117,7 @@ export interface ContentItem {
   snippet: string
   created_at: string
   source_url?: string
+  author?: string
   metadata: Record<string, any>
 }
 

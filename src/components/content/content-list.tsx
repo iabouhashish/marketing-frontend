@@ -1,21 +1,25 @@
 'use client'
 
+import { useState, useMemo } from 'react'
 import { useSourceContent } from '@/hooks/useApi'
-import { getSourceDisplayName } from '@/utils/contentFormatters'
 import Box from '@mui/material/Box'
-import Card from '@mui/material/Card'
-import CardContent from '@mui/material/CardContent'
 import Typography from '@mui/material/Typography'
 import Chip from '@mui/material/Chip'
 import Skeleton from '@mui/material/Skeleton'
+import TextField from '@mui/material/TextField'
+import InputAdornment from '@mui/material/InputAdornment'
+import Select from '@mui/material/Select'
+import MenuItem from '@mui/material/MenuItem'
+import FormControl from '@mui/material/FormControl'
+import InputLabel from '@mui/material/InputLabel'
 import Link from '@mui/material/Link'
 import Divider from '@mui/material/Divider'
-import ArticleIcon from '@mui/icons-material/Article'
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
+import SearchIcon from '@mui/icons-material/Search'
+import PersonIcon from '@mui/icons-material/Person'
+import ArticleIcon from '@mui/icons-material/Article'
 import StarIcon from '@mui/icons-material/Star'
-import TrendingUpIcon from '@mui/icons-material/TrendingUp'
-import BarChartIcon from '@mui/icons-material/BarChart'
 import type { ContentItem } from '@/types/api'
 
 interface ContentListProps {
@@ -25,7 +29,11 @@ interface ContentListProps {
 
 const formatDate = (dateString: string) => {
   try {
-    return new Date(dateString).toLocaleDateString()
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    })
   } catch {
     return 'Unknown'
   }
@@ -36,20 +44,70 @@ const truncateText = (text: string, maxLength: number) => {
   return text.substring(0, maxLength) + '...'
 }
 
-export function ContentList({ sourceName, limit = 10 }: ContentListProps) {
+const getUploader = (item: ContentItem): string | null => {
+  const meta = item.metadata || {}
+  const raw =
+    item.author ||
+    meta.uploaded_by ||
+    meta.author ||
+    meta.created_by ||
+    meta.uploader ||
+    meta.username ||
+    (meta.user_id ? `User ${meta.user_id}` : null) ||
+    null
+  // suppress generic "Unknown" placeholder from the backend
+  if (!raw || raw.toLowerCase() === 'unknown') return null
+  return raw
+}
+
+const cardSx = {
+  bgcolor: '#1A1713',
+  border: '1px solid #2A251F',
+  borderRadius: 2,
+  p: 3,
+  transition: 'border-color 0.15s',
+  '&:hover': {
+    borderColor: '#3A352F',
+  },
+}
+
+export function ContentList({ sourceName, limit = 20 }: ContentListProps) {
   const { data, isLoading, error } = useSourceContent(sourceName, limit)
+  const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState('all')
+
+  const items: ContentItem[] = data?.data?.content_items ?? []
+
+  const contentTypes = useMemo(() => {
+    const types = new Set<string>()
+    items.forEach((item) => {
+      const t = item.metadata?.type
+      if (t) types.add(t)
+    })
+    return Array.from(types).sort()
+  }, [items])
+
+  const filtered = useMemo(() => {
+    return items.filter((item) => {
+      const matchesSearch =
+        !search ||
+        item.title?.toLowerCase().includes(search.toLowerCase()) ||
+        item.snippet?.toLowerCase().includes(search.toLowerCase())
+      const matchesType =
+        typeFilter === 'all' || item.metadata?.type === typeFilter
+      return matchesSearch && matchesType
+    })
+  }, [items, search, typeFilter])
 
   if (isLoading) {
     return (
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {Array.from({ length: 3 }, (_, i) => `loading-${i}`).map((key) => (
-          <Card key={key} elevation={2}>
-            <CardContent sx={{ p: 3 }}>
-              <Skeleton variant="text" width="70%" height={32} />
-              <Skeleton variant="text" width="50%" height={24} sx={{ mt: 1 }} />
-              <Skeleton variant="rectangular" height={60} sx={{ mt: 2, borderRadius: 1 }} />
-            </CardContent>
-          </Card>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {Array.from({ length: 4 }, (_, i) => `sk-${i}`).map((key) => (
+          <Box key={key} sx={{ ...cardSx }}>
+            <Skeleton variant="text" width="60%" height={28} sx={{ bgcolor: '#2A251F' }} />
+            <Skeleton variant="text" width="30%" height={20} sx={{ mt: 1, bgcolor: '#2A251F' }} />
+            <Skeleton variant="rectangular" height={48} sx={{ mt: 2, borderRadius: 1, bgcolor: '#2A251F' }} />
+          </Box>
         ))}
       </Box>
     )
@@ -57,166 +115,267 @@ export function ContentList({ sourceName, limit = 10 }: ContentListProps) {
 
   if (error) {
     return (
-      <Card elevation={2}>
-        <CardContent sx={{ p: 4, textAlign: 'center' }}>
-          <Typography variant="body1" color="error" sx={{ fontWeight: 600 }}>
-            Failed to load content from {getSourceDisplayName(sourceName)}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            {error instanceof Error ? error.message : 'Unknown error'}
-          </Typography>
-        </CardContent>
-      </Card>
+      <Box sx={{ ...cardSx, textAlign: 'center', py: 6 }}>
+        <Typography sx={{ fontWeight: 600, color: '#C45C3B' }}>
+          Failed to load content
+        </Typography>
+        <Typography variant="body2" sx={{ mt: 0.5, color: '#6B6154' }}>
+          {error instanceof Error ? error.message : 'Unknown error'}
+        </Typography>
+      </Box>
     )
   }
 
-  if (!data?.data?.content_items?.length) {
+  if (!items.length) {
     return (
-      <Card elevation={2}>
-        <CardContent sx={{ p: 6, textAlign: 'center' }}>
-          <ArticleIcon sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
-          <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 600 }}>
-            No content found in {getSourceDisplayName(sourceName)}
-          </Typography>
-          <Typography variant="body2" color="text.disabled" sx={{ mt: 0.5 }}>
-            Try uploading some content or check your source configuration.
-          </Typography>
-        </CardContent>
-      </Card>
+      <Box sx={{ ...cardSx, textAlign: 'center', py: 8 }}>
+        <ArticleIcon sx={{ fontSize: 40, color: '#4A4540', mb: 2 }} />
+        <Typography sx={{ fontWeight: 600, color: '#6B6154' }}>No content found</Typography>
+        <Typography variant="body2" sx={{ mt: 0.5, color: '#4A4540' }}>
+          Try uploading some content or check your source configuration.
+        </Typography>
+      </Box>
     )
-  }
-
-  // Fields to exclude from metadata display
-  const excludedFields = ['file_path', 'file_name', 'file_size', 'type']
-  
-  const getMetricChipColor = (score: number): 'success' | 'warning' | 'error' => {
-    if (score >= 80) return 'success'
-    if (score >= 60) return 'warning'
-    return 'error'
   }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {data.data.content_items.map((item: ContentItem, index: number) => {
-        const metadata = item.metadata || {}
-        const seoScore = metadata.seo_score
-        const engagementScore = metadata.engagement_score
-        const featured = metadata.featured
-        
-        // Filter out technical metadata
-        const displayMetadata = Object.entries(metadata).filter(
-          ([key]) => !excludedFields.includes(key) && 
-                     key !== 'seo_score' && 
-                     key !== 'engagement_score' && 
-                     key !== 'featured'
-        )
-        
-        return (
-          <Card 
-            key={`${item.id}-${index}`} 
-            elevation={2}
-            sx={{
-              transition: 'all 0.2s',
-              '&:hover': {
-                boxShadow: 4,
-              },
-            }}
-          >
-            <CardContent sx={{ p: 3 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
-                <Box sx={{ flexGrow: 1 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-                    <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                      {item.title}
-                    </Typography>
-                    {featured && (
-                      <Chip
-                        icon={<StarIcon sx={{ fontSize: 16 }} />}
-                        label="Featured"
-                        color="warning"
-                        size="small"
-                        sx={{ height: 24, fontWeight: 600 }}
-                      />
-                    )}
-                  </Box>
-                  
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                      <CalendarTodayIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
-                      <Typography variant="caption" color="text.secondary">
-                        {formatDate(item.created_at)}
-                      </Typography>
-                    </Box>
-                    
-                    <Divider orientation="vertical" flexItem sx={{ height: 16, alignSelf: 'center' }} />
-                    
-                    <Chip
-                      label={metadata?.type || 'content'}
-                      variant="outlined"
-                      size="small"
-                      sx={{ height: 22, textTransform: 'capitalize' }}
-                    />
-                    
-                    {seoScore !== undefined && (
-                      <Chip
-                        icon={<BarChartIcon sx={{ fontSize: 14 }} />}
-                        label={`SEO: ${seoScore}`}
-                        color={getMetricChipColor(seoScore)}
-                        size="small"
-                        sx={{ height: 22, fontWeight: 600 }}
-                      />
-                    )}
-                    
-                    {engagementScore !== undefined && (
-                      <Chip
-                        icon={<TrendingUpIcon sx={{ fontSize: 14 }} />}
-                        label={`Engagement: ${engagementScore}`}
-                        color={getMetricChipColor(engagementScore)}
-                        size="small"
-                        sx={{ height: 22, fontWeight: 600 }}
-                      />
-                    )}
-                  </Box>
-                </Box>
-                
-                {item.source_url && (
-                  <Link
-                    href={item.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    sx={{ color: 'text.disabled', '&:hover': { color: 'text.secondary' } }}
+      {/* Filter bar */}
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+        <TextField
+          size="small"
+          placeholder="Search content…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon sx={{ fontSize: 18, color: '#6B6154' }} />
+              </InputAdornment>
+            ),
+          }}
+          sx={{
+            flex: 1,
+            maxWidth: 360,
+            '& .MuiOutlinedInput-root': {
+              bgcolor: '#1A1713',
+              borderRadius: 1.5,
+              '& fieldset': { borderColor: '#2A251F' },
+              '&:hover fieldset': { borderColor: '#3A352F' },
+              '&.Mui-focused fieldset': { borderColor: '#E8A238' },
+            },
+            '& input': {
+              color: '#F0E8D8',
+              fontFamily: 'Geist, sans-serif',
+              fontSize: 14,
+              '&::placeholder': { color: '#4A4540' },
+            },
+          }}
+        />
+
+        {contentTypes.length > 0 && (
+          <FormControl size="small" sx={{ minWidth: 140 }}>
+            <InputLabel
+              sx={{
+                color: '#6B6154',
+                fontFamily: 'Geist, sans-serif',
+                fontSize: 13,
+                '&.Mui-focused': { color: '#E8A238' },
+              }}
+            >
+              Type
+            </InputLabel>
+            <Select
+              value={typeFilter}
+              label="Type"
+              onChange={(e) => setTypeFilter(e.target.value)}
+              sx={{
+                bgcolor: '#1A1713',
+                borderRadius: 1.5,
+                color: '#F0E8D8',
+                fontFamily: 'Geist, sans-serif',
+                fontSize: 14,
+                '& .MuiOutlinedInput-notchedOutline': { borderColor: '#2A251F' },
+                '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#3A352F' },
+                '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: '#E8A238' },
+                '& .MuiSvgIcon-root': { color: '#6B6154' },
+              }}
+              MenuProps={{
+                PaperProps: {
+                  sx: { bgcolor: '#232019', border: '1px solid #2A251F', borderRadius: 1.5 },
+                },
+              }}
+            >
+              <MenuItem value="all" sx={{ color: '#F0E8D8', fontFamily: 'Geist, sans-serif', fontSize: 14 }}>
+                All types
+              </MenuItem>
+              {contentTypes.map((t) => (
+                <MenuItem
+                  key={t}
+                  value={t}
+                  sx={{
+                    color: '#F0E8D8',
+                    fontFamily: 'Geist, sans-serif',
+                    fontSize: 14,
+                    textTransform: 'capitalize',
+                  }}
+                >
+                  {t}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+        )}
+
+        <Typography sx={{ ml: 'auto', color: '#4A4540', fontFamily: 'DM Mono, monospace', fontSize: 12 }}>
+          {filtered.length} / {items.length}
+        </Typography>
+      </Box>
+
+      {/* Content rows */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        {filtered.length === 0 ? (
+          <Box sx={{ ...cardSx, textAlign: 'center', py: 6 }}>
+            <Typography sx={{ color: '#6B6154', fontSize: 14, fontFamily: 'Geist, sans-serif' }}>
+              No results match your filters.
+            </Typography>
+          </Box>
+        ) : (
+          filtered.map((item: ContentItem, index: number) => {
+            const metadata = item.metadata || {}
+            const featured = metadata.featured
+            const contentType = metadata.type
+            const originalUrl = metadata.original_url || metadata.source_url
+            const uploader = getUploader(item)
+
+            return (
+              <Box key={`${item.id}-${index}`} sx={cardSx}>
+                {/* Title row */}
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
+                  <Typography
+                    sx={{
+                      fontFamily: 'Instrument Serif, serif',
+                      fontSize: 18,
+                      lineHeight: 1.3,
+                      color: '#F0E8D8',
+                      fontWeight: 400,
+                      flex: 1,
+                    }}
                   >
-                    <OpenInNewIcon sx={{ fontSize: 20 }} />
-                  </Link>
-                )}
-              </Box>
-              
-              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6, mb: 2 }}>
-                {truncateText(item.snippet || item.content, 150)}
-              </Typography>
-              
-              {displayMetadata.length > 0 && (
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                  {displayMetadata.map(([key, value]) => (
+                    {item.title}
+                  </Typography>
+
+                  {(originalUrl || item.source_url) && (
+                    <Link
+                      href={originalUrl || item.source_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      sx={{
+                        color: '#4A4540',
+                        flexShrink: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        '&:hover': { color: '#E8A238' },
+                        transition: 'color 0.15s',
+                      }}
+                    >
+                      <OpenInNewIcon sx={{ fontSize: 16 }} />
+                    </Link>
+                  )}
+                </Box>
+
+                {/* Meta row */}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 1.5 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    <CalendarTodayIcon sx={{ fontSize: 13, color: '#4A4540' }} />
+                    <Typography
+                      sx={{
+                        fontFamily: 'DM Mono, monospace',
+                        fontSize: 12,
+                        color: '#6B6154',
+                      }}
+                    >
+                      {formatDate(item.created_at)}
+                    </Typography>
+                  </Box>
+
+                  {uploader && (
+                    <>
+                      <Divider orientation="vertical" flexItem sx={{ borderColor: '#2A251F', height: 14, alignSelf: 'center' }} />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <PersonIcon sx={{ fontSize: 13, color: '#4A4540' }} />
+                        <Typography
+                          sx={{
+                            fontFamily: 'Geist, sans-serif',
+                            fontSize: 12,
+                            color: '#6B6154',
+                          }}
+                        >
+                          {uploader}
+                        </Typography>
+                      </Box>
+                    </>
+                  )}
+
+                  {contentType && (
+                    <>
+                      <Divider orientation="vertical" flexItem sx={{ borderColor: '#2A251F', height: 14, alignSelf: 'center' }} />
+                      <Chip
+                        label={contentType}
+                        size="small"
+                        sx={{
+                          height: 20,
+                          fontSize: 11,
+                          fontFamily: 'Geist, sans-serif',
+                          textTransform: 'capitalize',
+                          bgcolor: '#232019',
+                          color: '#6B6154',
+                          border: '1px solid #2A251F',
+                          borderRadius: 1,
+                          '& .MuiChip-label': { px: 1 },
+                        }}
+                      />
+                    </>
+                  )}
+
+                  {featured && (
                     <Chip
-                      key={key}
-                      label={`${key.replace(/_/g, ' ')}: ${String(value)}`}
+                      icon={<StarIcon sx={{ fontSize: 12, color: '#E8A238 !important' }} />}
+                      label="Featured"
                       size="small"
-                      variant="filled"
-                      sx={{ 
-                        height: 24, 
-                        fontSize: '0.7rem',
-                        bgcolor: 'grey.200',
-                        textTransform: 'capitalize',
+                      sx={{
+                        height: 20,
+                        fontSize: 11,
+                        fontFamily: 'Geist, sans-serif',
+                        bgcolor: '#E8A23815',
+                        color: '#E8A238',
+                        border: '1px solid #E8A23840',
+                        borderRadius: 1,
+                        '& .MuiChip-label': { px: 1 },
                       }}
                     />
-                  ))}
+                  )}
                 </Box>
-              )}
-            </CardContent>
-          </Card>
-        )
-      })}
+
+                {/* Snippet */}
+                {(item.snippet || item.content) && (
+                  <Typography
+                    sx={{
+                      fontFamily: 'Geist, sans-serif',
+                      fontSize: 13,
+                      lineHeight: 1.6,
+                      color: '#6B6154',
+                      mt: 1.5,
+                    }}
+                  >
+                    {truncateText(item.snippet || item.content, 180)}
+                  </Typography>
+                )}
+              </Box>
+            )
+          })
+        )}
+      </Box>
     </Box>
   )
 }

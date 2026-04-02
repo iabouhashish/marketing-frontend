@@ -117,7 +117,7 @@ export function usePendingApprovals(jobId?: string, enabled: boolean = true) {
     queryKey: ['approvals', 'pending', jobId],
     queryFn: () => api.getPendingApprovals(jobId),
     enabled: enabled,
-    refetchInterval: enabled ? 5000 : false, // Poll every 5 seconds only when enabled
+    refetchInterval: enabled ? 30000 : false, // Poll every 30 seconds only when enabled
     staleTime: 2000,
   })
 }
