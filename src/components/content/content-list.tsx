@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { useSourceContent } from '@/hooks/useApi'
+import { useSourceContent, useDeleteContentItem } from '@/hooks/useApi'
+import { showErrorToast } from '@/lib/toast-utils'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import Chip from '@mui/material/Chip'
@@ -14,13 +15,47 @@ import FormControl from '@mui/material/FormControl'
 import InputLabel from '@mui/material/InputLabel'
 import Link from '@mui/material/Link'
 import Divider from '@mui/material/Divider'
+import IconButton from '@mui/material/IconButton'
+import Dialog from '@mui/material/Dialog'
+import DialogTitle from '@mui/material/DialogTitle'
+import DialogContent from '@mui/material/DialogContent'
+import DialogContentText from '@mui/material/DialogContentText'
+import DialogActions from '@mui/material/DialogActions'
+import Button from '@mui/material/Button'
+import Tooltip from '@mui/material/Tooltip'
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import SearchIcon from '@mui/icons-material/Search'
 import PersonIcon from '@mui/icons-material/Person'
 import ArticleIcon from '@mui/icons-material/Article'
 import StarIcon from '@mui/icons-material/Star'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import type { ContentItem } from '@/types/api'
+
+const UUID_REGEX = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_/
+
+/** Extract the file_id UUID from an uploaded file's name (format: {uuid}_{original_name}). */
+function extractFileId(item: ContentItem): string | null {
+  const fileName = item.metadata?.file_name || ''
+  return fileName.match(UUID_REGEX)?.[1] ?? null
+}
+
+/**
+ * Derive the content_type slug for the delete endpoint from the file path.
+ * Uploaded files live at content/{content_type}s/..., so we reverse the pluralisation.
+ */
+function extractContentType(item: ContentItem): string | null {
+  const filePath = (item.metadata?.file_path || '') as string
+  if (filePath.includes('/blog_posts/')) return 'blog_post'
+  if (filePath.includes('/transcripts/')) return 'transcript'
+  if (filePath.includes('/release_notes/')) return 'release_notes'
+  // Fallback: metadata.type set by the upload pipeline
+  const metaType = item.metadata?.type as string | undefined
+  if (metaType === 'blog_post' || metaType === 'transcript' || metaType === 'release_notes') {
+    return metaType
+  }
+  return null
+}
 
 interface ContentListProps {
   sourceName: string
@@ -76,6 +111,18 @@ export function ContentList({ sourceName, limit: initialLimit = 20 }: ContentLis
   const { data, isLoading, error } = useSourceContent(sourceName, limit)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
+  const [deleteTarget, setDeleteTarget] = useState<{ fileId: string; contentType: string; title: string } | null>(null)
+  const deleteContentItem = useDeleteContentItem()
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return
+    try {
+      await deleteContentItem.mutateAsync({ contentType: deleteTarget.contentType, fileId: deleteTarget.fileId })
+      setDeleteTarget(null)
+    } catch {
+      showErrorToast('Failed to delete item')
+    }
+  }
 
   const items: ContentItem[] = data?.data?.content_items ?? []
   const totalCount: number = data?.data?.total_count ?? items.length
@@ -247,9 +294,13 @@ export function ContentList({ sourceName, limit: initialLimit = 20 }: ContentLis
           filtered.map((item: ContentItem, index: number) => {
             const metadata = item.metadata || {}
             const featured = metadata.featured
-            const contentType = metadata.type
+            const displayContentType = metadata.type
             const originalUrl = metadata.original_url || metadata.source_url
             const uploader = getUploader(item)
+
+            const fileId = extractFileId(item)
+            const contentType = extractContentType(item)
+            const isDeletable = !!(fileId && contentType)
 
             return (
               <Box key={`${item.id}-${index}`} sx={cardSx}>
@@ -268,23 +319,40 @@ export function ContentList({ sourceName, limit: initialLimit = 20 }: ContentLis
                     {item.title}
                   </Typography>
 
-                  {(originalUrl || item.source_url) && (
-                    <Link
-                      href={originalUrl || item.source_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      sx={{
-                        color: '#4A4540',
-                        flexShrink: 0,
-                        display: 'flex',
-                        alignItems: 'center',
-                        '&:hover': { color: '#E8A238' },
-                        transition: 'color 0.15s',
-                      }}
-                    >
-                      <OpenInNewIcon sx={{ fontSize: 16 }} />
-                    </Link>
-                  )}
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
+                    {(originalUrl || item.source_url) && (
+                      <Link
+                        href={originalUrl || item.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        sx={{
+                          color: '#4A4540',
+                          display: 'flex',
+                          alignItems: 'center',
+                          '&:hover': { color: '#E8A238' },
+                          transition: 'color 0.15s',
+                        }}
+                      >
+                        <OpenInNewIcon sx={{ fontSize: 16 }} />
+                      </Link>
+                    )}
+
+                    {isDeletable && (
+                      <Tooltip title="Delete this item">
+                        <IconButton
+                          size="small"
+                          onClick={() => setDeleteTarget({ fileId: fileId!, contentType: contentType!, title: item.title })}
+                          sx={{
+                            color: '#4A4540',
+                            '&:hover': { color: '#C45C3B', bgcolor: '#C45C3B18' },
+                            transition: 'color 0.15s',
+                          }}
+                        >
+                          <DeleteOutlineIcon sx={{ fontSize: 16 }} />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </Box>
                 </Box>
 
                 {/* Meta row */}
@@ -320,11 +388,11 @@ export function ContentList({ sourceName, limit: initialLimit = 20 }: ContentLis
                     </>
                   )}
 
-                  {contentType && (
+                  {displayContentType && (
                     <>
                       <Divider orientation="vertical" flexItem sx={{ borderColor: '#2A251F', height: 14, alignSelf: 'center' }} />
                       <Chip
-                        label={contentType}
+                        label={displayContentType}
                         size="small"
                         sx={{
                           height: 20,
@@ -405,6 +473,43 @@ export function ContentList({ sourceName, limit: initialLimit = 20 }: ContentLis
           </Box>
         </Box>
       )}
+
+      {/* Delete confirmation dialog */}
+      <Dialog
+        open={!!deleteTarget}
+        onClose={() => !deleteContentItem.isPending && setDeleteTarget(null)}
+        PaperProps={{ sx: { bgcolor: '#1A1713', border: '1px solid #2A251F', borderRadius: 2 } }}
+      >
+        <DialogTitle sx={{ fontFamily: 'Instrument Serif, serif', color: '#F0E8D8', fontWeight: 400 }}>
+          Delete content item?
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ fontFamily: 'Geist, sans-serif', fontSize: 14, color: '#6B6154' }}>
+            &ldquo;{deleteTarget?.title}&rdquo; will be permanently removed. This cannot be undone.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            onClick={() => setDeleteTarget(null)}
+            disabled={deleteContentItem.isPending}
+            sx={{ color: '#6B6154', fontFamily: 'Geist, sans-serif', fontSize: 13 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleDelete}
+            disabled={deleteContentItem.isPending}
+            sx={{
+              color: '#C45C3B',
+              fontFamily: 'Geist, sans-serif',
+              fontSize: 13,
+              '&:hover': { bgcolor: '#C45C3B18' },
+            }}
+          >
+            {deleteContentItem.isPending ? 'Deleting…' : 'Delete'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   )
 }

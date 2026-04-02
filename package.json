@@ -8,6 +8,8 @@
     "build": "next build",
     "build:turbo": "next build --turbopack",
     "start": "next start",
+    "test": "jest --passWithNoTests",
+    "test:ci": "jest --passWithNoTests --ci --forceExit",
     "lint": "eslint",
     "clean": "rm -rf .next node_modules/.cache",
     "dev:clean": "npm run clean && npm run dev"

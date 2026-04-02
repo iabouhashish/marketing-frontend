@@ -48,6 +48,8 @@ const mockMutateAsync = jest.fn()
 const mockUseDeleteJobsBefore = jest.fn()
 jest.mock('@/hooks/useApi', () => ({
   useDeleteJobsBefore: () => mockUseDeleteJobsBefore(),
+  useUserSettings: () => ({ data: undefined, isLoading: false }),
+  useUpdateUserSettings: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }))
 
 const mockHasRole = jest.fn()

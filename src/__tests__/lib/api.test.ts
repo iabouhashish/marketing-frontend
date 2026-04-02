@@ -59,6 +59,80 @@ describe('API Client', () => {
   })
 })
 
+describe('api.getUserSettings', () => {
+  let getSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    getSpy = jest.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { user_id: 'u1', require_approval: true, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    } as any)
+  })
+
+  afterEach(() => {
+    getSpy.mockRestore()
+  })
+
+  it('calls GET /v1/users/me/settings', async () => {
+    await api.getUserSettings()
+    expect(getSpy).toHaveBeenCalledWith('/v1/users/me/settings')
+  })
+
+  it('returns the user settings response', async () => {
+    const result = await api.getUserSettings()
+    expect(result.data.user_id).toBe('u1')
+    expect(result.data.require_approval).toBe(true)
+  })
+})
+
+describe('api.updateUserSettings', () => {
+  let putSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    putSpy = jest.spyOn(apiClient, 'put').mockResolvedValue({
+      data: { user_id: 'u1', require_approval: false, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-02T00:00:00Z' },
+    } as any)
+  })
+
+  afterEach(() => {
+    putSpy.mockRestore()
+  })
+
+  it('calls PUT /v1/users/me/settings with the settings payload', async () => {
+    await api.updateUserSettings({ require_approval: false })
+    expect(putSpy).toHaveBeenCalledWith('/v1/users/me/settings', { require_approval: false })
+  })
+
+  it('sends null require_approval for reset to global default', async () => {
+    await api.updateUserSettings({ require_approval: null })
+    expect(putSpy).toHaveBeenCalledWith('/v1/users/me/settings', { require_approval: null })
+  })
+})
+
+describe('api.deleteContentItem', () => {
+  let deleteSpy: jest.SpyInstance
+
+  beforeEach(() => {
+    deleteSpy = jest.spyOn(apiClient, 'delete').mockResolvedValue({
+      data: { message: 'Deleted', file_id: 'abc-123' },
+    } as any)
+  })
+
+  afterEach(() => {
+    deleteSpy.mockRestore()
+  })
+
+  it('calls DELETE /v1/content/{contentType}/{fileId}', async () => {
+    await api.deleteContentItem('blog_post', 'abc-123')
+    expect(deleteSpy).toHaveBeenCalledWith('/v1/content/blog_post/abc-123')
+  })
+
+  it('returns file_id in the response', async () => {
+    const result = await api.deleteContentItem('transcript', 'xyz-456')
+    expect(result.data.file_id).toBe('abc-123')
+    expect(result.data.message).toBe('Deleted')
+  })
+})
+
 describe('api.deleteJobsBefore', () => {
   let deleteSpy: jest.SpyInstance
 
