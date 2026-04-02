@@ -122,8 +122,10 @@ export function useJobList(): UseJobListReturn {
     for (const job of jobs) {
       if (!job.user_id || seen.has(job.user_id)) continue;
       const display =
-        job.triggered_by?.email ||
+        job.metadata?.triggered_by_username ||
         job.triggered_by?.username ||
+        job.metadata?.triggered_by_email ||
+        job.triggered_by?.email ||
         job.user_id;
       seen.set(job.user_id, { user_id: job.user_id, display });
     }
