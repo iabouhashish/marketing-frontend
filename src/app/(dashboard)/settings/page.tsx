@@ -18,6 +18,9 @@ import {
   DialogContentText,
   DialogActions,
   TextField,
+  Switch,
+  FormControlLabel,
+  Skeleton,
 } from '@mui/material'
 import { useAuth } from '@/hooks/useAuth'
 import {
@@ -34,7 +37,7 @@ import { ApprovalSettings } from '@/components/settings/approval-settings'
 import { ConfigVersioning } from '@/components/settings/config-versioning'
 import { ProviderSettings } from '@/components/settings/provider-settings'
 import { ProfoundSettings } from '@/components/settings/profound-settings'
-import { useDeleteJobsBefore } from '@/hooks/useApi'
+import { useDeleteJobsBefore, useUserSettings, useUpdateUserSettings } from '@/hooks/useApi'
 import { showSuccessToast, showErrorToast } from '@/lib/toast-utils'
 import { loadPipelineSettings, savePipelineSettings } from '@/lib/pipeline-settings'
 import { savePipelineConfigVersion } from '@/lib/pipeline-config-versioning'
@@ -57,6 +60,83 @@ function TabPanel({ children, value, tabId }: TabPanelProps) {
     >
       {value === tabId && <Box sx={{ pt: 3 }}>{children}</Box>}
     </div>
+  )
+}
+
+function MySettingsPanel() {
+  const { data, isLoading } = useUserSettings()
+  const updateSettings = useUpdateUserSettings()
+  const settings = data?.data
+
+  const currentRequireApproval = settings?.require_approval ?? null
+
+  const handleToggle = async (value: boolean) => {
+    try {
+      await updateSettings.mutateAsync({ require_approval: value })
+      showSuccessToast('Personal settings saved')
+    } catch {
+      showErrorToast('Failed to save personal settings')
+    }
+  }
+
+  const handleReset = async () => {
+    try {
+      await updateSettings.mutateAsync({ require_approval: null })
+      showSuccessToast('Reset to global default')
+    } catch {
+      showErrorToast('Failed to reset personal settings')
+    }
+  }
+
+  return (
+    <Box>
+      <Typography variant="h6" sx={{ mb: 1 }}>Personal Approval Settings</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+        Override the global approval gate for your own jobs. When set, this takes precedence over the
+        global setting. Leave unset to inherit the global default.
+      </Typography>
+
+      <Card variant="outlined" sx={{ p: 2, mb: 2 }}>
+        {isLoading ? (
+          <Skeleton variant="rectangular" height={40} />
+        ) : (
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+            <Box>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={currentRequireApproval === true}
+                    onChange={(e) => handleToggle(e.target.checked)}
+                    disabled={updateSettings.isPending}
+                  />
+                }
+                label={
+                  currentRequireApproval === null
+                    ? 'Require approval — using global default'
+                    : currentRequireApproval
+                    ? 'Require approval — ON (personal override)'
+                    : 'Require approval — OFF (personal override)'
+                }
+              />
+            </Box>
+            {currentRequireApproval !== null && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={handleReset}
+                disabled={updateSettings.isPending}
+              >
+                Reset to global default
+              </Button>
+            )}
+          </Box>
+        )}
+      </Card>
+
+      <Typography variant="body2" color="text.secondary">
+        Other personal settings (preferred temperature, disabled steps) are not yet configurable from this UI.
+      </Typography>
+    </Box>
   )
 }
 
@@ -335,6 +415,7 @@ export default function SettingsPage() {
             variant="scrollable"
             scrollButtons="auto"
           >
+            <Tab value="my-settings" label="My Settings" id="settings-tab-my-settings" aria-controls="settings-tabpanel-my-settings" />
             <Tab value="providers" label="Providers" id="settings-tab-providers" aria-controls="settings-tabpanel-providers" />
             <Tab value="profound" label="Profound AI" id="settings-tab-profound" aria-controls="settings-tabpanel-profound" />
             <Tab value="optional-steps" label="Optional Steps" id="settings-tab-optional-steps" aria-controls="settings-tabpanel-optional-steps" />
@@ -357,6 +438,10 @@ export default function SettingsPage() {
         </Box>
 
         <CardContent>
+          <TabPanel value={activeTab} tabId="my-settings">
+            <MySettingsPanel />
+          </TabPanel>
+
           <TabPanel value={activeTab} tabId="providers">
             <ProviderSettings />
           </TabPanel>
