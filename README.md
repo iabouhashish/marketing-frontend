@@ -5,10 +5,10 @@ A modern, responsive frontend for the Marketing Tool built with Next.js 13+ and 
 ## Features
 
 - 🚀 **Next.js 13+ App Router** - Latest Next.js features with App Router
-- 🎨 **Modern UI** - Built with Tailwind CSS and Radix UI components
+- 🎨 **Modern UI** - Built with Material UI (MUI) components and a custom warm dark design system
 - 📱 **Responsive Design** - Works on desktop, tablet, and mobile
 - 🔄 **Real-time Updates** - Live pipeline monitoring and status updates
-- 📊 **Content Management** - Upload, view, and manage marketing content
+- 📊 **Content Management** - Upload, view, delete, and manage marketing content
 - ⚡ **Pipeline Control** - Run and monitor marketing pipelines
 - 🔍 **Content Analysis** - Analyze content for marketing potential
 - 🎯 **TypeScript** - Full type safety throughout the application
@@ -17,11 +17,11 @@ A modern, responsive frontend for the Marketing Tool built with Next.js 13+ and 
 
 - **Framework**: Next.js 13+ with App Router
 - **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **UI Components**: Radix UI + Custom components
+- **Styling**: Material UI (MUI) with custom design system (see DESIGN.md)
+- **UI Components**: MUI + custom components
 - **State Management**: TanStack Query (React Query)
 - **HTTP Client**: Axios
-- **Icons**: Lucide React
+- **Icons**: MUI Icons
 - **Deployment**: Vercel
 
 ## Getting Started
