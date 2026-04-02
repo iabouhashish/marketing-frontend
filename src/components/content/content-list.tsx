@@ -71,12 +71,15 @@ const cardSx = {
   },
 }
 
-export function ContentList({ sourceName, limit = 20 }: ContentListProps) {
+export function ContentList({ sourceName, limit: initialLimit = 20 }: ContentListProps) {
+  const [limit, setLimit] = useState(initialLimit)
   const { data, isLoading, error } = useSourceContent(sourceName, limit)
   const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState('all')
 
   const items: ContentItem[] = data?.data?.content_items ?? []
+  const totalCount: number = data?.data?.total_count ?? items.length
+  const hasMore = items.length < totalCount
 
   const contentTypes = useMemo(() => {
     const types = new Set<string>()
@@ -228,7 +231,7 @@ export function ContentList({ sourceName, limit = 20 }: ContentListProps) {
         )}
 
         <Typography sx={{ ml: 'auto', color: '#4A4540', fontFamily: 'DM Mono, monospace', fontSize: 12 }}>
-          {filtered.length} / {items.length}
+          {filtered.length} / {totalCount}
         </Typography>
       </Box>
 
@@ -376,6 +379,32 @@ export function ContentList({ sourceName, limit = 20 }: ContentListProps) {
           })
         )}
       </Box>
+
+      {/* Load More */}
+      {hasMore && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
+          <Box
+            component="button"
+            onClick={() => setLimit((l) => l + 20)}
+            disabled={isLoading}
+            sx={{
+              px: 3,
+              py: 1,
+              border: '1px solid #2A251F',
+              borderRadius: 1.5,
+              bgcolor: 'transparent',
+              color: '#6B6154',
+              fontFamily: 'Geist, sans-serif',
+              fontSize: 13,
+              cursor: isLoading ? 'default' : 'pointer',
+              transition: 'border-color 0.15s, color 0.15s',
+              '&:hover:not(:disabled)': { borderColor: '#E8A238', color: '#F0E8D8' },
+            }}
+          >
+            {isLoading ? 'Loading…' : `Load more (${totalCount - items.length} remaining)`}
+          </Box>
+        </Box>
+      )}
     </Box>
   )
 }

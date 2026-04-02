@@ -55,6 +55,10 @@ function DashboardLayoutContent({
           flexGrow: 1,
           mt: '48px',
           width: '100%',
+          px: { xs: 2, sm: 3, md: 4 },
+          py: 3,
+          maxWidth: 1440,
+          mx: 'auto',
         }}
       >
         <GlobalNotificationWatcher />
