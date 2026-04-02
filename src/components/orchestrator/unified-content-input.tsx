@@ -102,8 +102,13 @@ export function UnifiedContentInput({
     }
   }, [sources, initialized])
   
+  const [limit, setLimit] = useState(20)
+
+  // Reset limit when source changes
+  useEffect(() => { setLimit(20) }, [selectedSource])
+
   // Fetch content from the selected source
-  const { data: contentData, isLoading, error } = useSourceContent(selectedSource, 20)
+  const { data: contentData, isLoading, error } = useSourceContent(selectedSource, limit)
 
   // Sync external manual input changes
   useEffect(() => {
@@ -202,6 +207,8 @@ export function UnifiedContentInput({
 
   const [search, setSearch] = useState('')
   const allItems: ContentItem[] = contentData?.data?.content_items || []
+  const totalCount: number = contentData?.data?.total_count ?? allItems.length
+  const hasMore = allItems.length < totalCount
   const contentItems = useMemo(() => {
     if (!search.trim()) return allItems
     const q = search.toLowerCase()
@@ -460,7 +467,7 @@ export function UnifiedContentInput({
                               </Typography>
                               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
                                 <Chip
-                                  label={contentType.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())}
+                                  label={contentType.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())}
                                   size="small"
                                   sx={{
                                     height: 18,
@@ -519,6 +526,32 @@ export function UnifiedContentInput({
                       </Box>
                     )
                   })}
+                </Box>
+              )}
+
+              {/* Load More */}
+              {hasMore && (
+                <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1 }}>
+                  <Box
+                    component="button"
+                    onClick={() => setLimit((l) => l + 20)}
+                    disabled={isLoading}
+                    sx={{
+                      px: 3,
+                      py: 1,
+                      border: '1px solid #2A251F',
+                      borderRadius: 1.5,
+                      bgcolor: 'transparent',
+                      color: '#6B6154',
+                      fontFamily: 'Geist, sans-serif',
+                      fontSize: 13,
+                      cursor: isLoading ? 'default' : 'pointer',
+                      transition: 'border-color 0.15s, color 0.15s',
+                      '&:hover:not(:disabled)': { borderColor: '#E8A238', color: '#F0E8D8' },
+                    }}
+                  >
+                    {isLoading ? 'Loading…' : `Load more (${totalCount - allItems.length} remaining)`}
+                  </Box>
                 </Box>
               )}
             </Box>
