@@ -117,9 +117,13 @@ export function usePendingApprovals(jobId?: string, enabled: boolean = true) {
     queryKey: ['approvals', 'pending', jobId],
     queryFn: () => api.getPendingApprovals(jobId),
     enabled: enabled,
-    refetchInterval: enabled ? 5000 : false, // Poll every 5 seconds only when enabled
+    refetchInterval: enabled ? 30000 : false, // Poll every 30 seconds only when enabled
     staleTime: 2000,
   })
+}
+
+export function useGlobalPendingApprovals() {
+  return usePendingApprovals(undefined, true)
 }
 
 export function useApproval(approvalId: string) {
@@ -150,7 +154,22 @@ export function useJobApprovals(jobId: string, status?: string) {
     queryKey: ['approvals', 'job', jobId, status],
     queryFn: () => api.getJobApprovals(jobId, status),
     enabled: !!jobId,
-    refetchInterval: 5000,
+    refetchInterval: (data) => {
+      // Stop polling once there are no pending approvals
+      const approvals = data?.data?.approvals ?? []
+      const hasPending = approvals.some(
+        (a: { status: string }) => a.status === 'pending'
+      )
+      return hasPending ? 5000 : false
+    },
+  })
+}
+
+export function useStepResult(jobId: string, stepName: string, enabled = true) {
+  return useQuery({
+    queryKey: ['step-result', jobId, stepName],
+    queryFn: () => api.getStepResult(jobId, stepName),
+    enabled: !!jobId && !!stepName && enabled,
   })
 }
 
@@ -216,9 +235,10 @@ export function useJobStatus(jobId: string, enabled = true) {
     queryFn: () => api.getJobStatus(jobId),
     enabled: !!jobId && enabled,
     refetchInterval: (data) => {
-      // Stop polling once job is complete, failed, or cancelled
+      // Stop polling for all terminal states — including waiting_for_approval
+      // (the job is blocked on human input; no point polling the status endpoint)
       const status = data?.data?.status as JobStatus
-      if (!status || ['completed', 'failed', 'cancelled'].includes(status)) {
+      if (!status || ['completed', 'failed', 'cancelled', 'waiting_for_approval'].includes(status)) {
         return false
       }
       // Poll every 2 seconds while processing
@@ -228,11 +248,12 @@ export function useJobStatus(jobId: string, enabled = true) {
   })
 }
 
-export function useJob(jobId: string) {
+export function useJob(jobId: string, refetchInterval: number | false = false) {
   return useQuery({
     queryKey: ['jobs', jobId],
     queryFn: () => api.getJob(jobId),
     enabled: !!jobId,
+    refetchInterval,
   })
 }
 
@@ -242,6 +263,15 @@ export function useJobResult(jobId: string, enabled = false) {
     queryFn: () => api.getJobResult(jobId),
     enabled: !!jobId && enabled,
     retry: false, // Don't retry if job isn't ready
+  })
+}
+
+export function useJobQuality(jobId: string, enabled = false) {
+  return useQuery({
+    queryKey: ['jobs', jobId, 'quality'],
+    queryFn: () => api.getJobQuality(jobId),
+    enabled: !!jobId && enabled,
+    retry: false,
   })
 }
 
@@ -255,7 +285,7 @@ export function useListJobs(jobType?: string, status?: string) {
 
 export function useCancelJob() {
   const queryClient = useQueryClient()
-  
+
   return useMutation({
     mutationFn: (jobId: string) => api.cancelJob(jobId),
     onSuccess: () => {
@@ -264,20 +294,57 @@ export function useCancelJob() {
   })
 }
 
+export function useForceDeleteJob() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (jobId: string) => api.forceDeleteJob(jobId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      queryClient.invalidateQueries({ queryKey: ['analytics'] })
+    },
+  })
+}
+
+export function useDeleteAllJobs() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: () => api.deleteAllJobs(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      queryClient.invalidateQueries({ queryKey: ['analytics'] })
+    },
+  })
+}
+
+export function useDeleteJobsBefore() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: (before: string) => api.deleteJobsBefore(before),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['jobs'] })
+      queryClient.invalidateQueries({ queryKey: ['analytics'] })
+      queryClient.invalidateQueries({ queryKey: ['approvals'] })
+    },
+  })
+}
+
 // Analytics Hooks
-export function useDashboardStats() {
+export function useDashboardStats(userId?: string) {
   return useQuery({
-    queryKey: ['analytics', 'dashboard'],
-    queryFn: () => api.getDashboardStats(),
+    queryKey: ['analytics', 'dashboard', userId],
+    queryFn: () => api.getDashboardStats(userId),
     refetchInterval: 60000, // Refresh every 60 seconds
     staleTime: 60000,
   })
 }
 
-export function usePipelineStats() {
+export function usePipelineStats(userId?: string) {
   return useQuery({
-    queryKey: ['analytics', 'pipeline'],
-    queryFn: () => api.getPipelineStats(),
+    queryKey: ['analytics', 'pipeline', userId],
+    queryFn: () => api.getPipelineStats(userId),
     refetchInterval: 60000,
     staleTime: 60000,
   })
@@ -292,19 +359,19 @@ export function useContentStats() {
   })
 }
 
-export function useRecentActivity(days = 7) {
+export function useRecentActivity(days = 7, userId?: string) {
   return useQuery({
-    queryKey: ['analytics', 'recent-activity', days],
-    queryFn: () => api.getRecentActivity(days),
+    queryKey: ['analytics', 'recent-activity', days, userId],
+    queryFn: () => api.getRecentActivity(days, userId),
     refetchInterval: 60000,
     staleTime: 60000,
   })
 }
 
-export function useTrends(days = 7) {
+export function useTrends(days = 7, userId?: string) {
   return useQuery({
-    queryKey: ['analytics', 'trends', days],
-    queryFn: () => api.getTrends(days),
+    queryKey: ['analytics', 'trends', days, userId],
+    queryFn: () => api.getTrends(days, userId),
     refetchInterval: 60000,
     staleTime: 60000,
   })
@@ -375,69 +442,140 @@ export function useActivateInternalDocsVersion() {
   })
 }
 
-// Design Kit Configuration Hooks
-export function useDesignKitConfig() {
+// Brand Kit Configuration Hooks
+export function useBrandKitConfig() {
   return useQuery({
-    queryKey: ['design-kit', 'config'],
-    queryFn: () => api.getDesignKitConfig(),
+    queryKey: ['brand-kit', 'config'],
+    queryFn: () => api.getBrandKitConfig(),
     staleTime: 5 * 60 * 1000, // 5 minutes
   })
 }
 
-export function useDesignKitConfigByVersion(version: string) {
+export function useBrandKitConfigByVersion(version: string) {
   return useQuery({
-    queryKey: ['design-kit', 'config', version],
-    queryFn: () => api.getDesignKitConfigByVersion(version),
+    queryKey: ['brand-kit', 'config', version],
+    queryFn: () => api.getBrandKitConfigByVersion(version),
     enabled: !!version,
   })
 }
 
-export function useDesignKitConfigByContentType(contentType: string) {
+export function useBrandKitConfigByContentType(contentType: string) {
   return useQuery({
-    queryKey: ['design-kit', 'config', contentType, 'type'],
-    queryFn: () => api.getDesignKitConfigByContentType(contentType),
+    queryKey: ['brand-kit', 'config', contentType, 'type'],
+    queryFn: () => api.getBrandKitConfigByContentType(contentType),
     enabled: !!contentType,
   })
 }
 
-export function useDesignKitVersions() {
+export function useBrandKitVersions() {
   return useQuery({
-    queryKey: ['design-kit', 'versions'],
-    queryFn: () => api.listDesignKitVersions(),
+    queryKey: ['brand-kit', 'versions'],
+    queryFn: () => api.listBrandKitVersions(),
     staleTime: 5 * 60 * 1000,
   })
 }
 
-export function useCreateOrUpdateDesignKitConfig() {
+export function useCreateOrUpdateBrandKitConfig() {
   const queryClient = useQueryClient()
-  
+
   return useMutation({
-    mutationFn: ({ config, setActive }: { config: any; setActive?: boolean }) => 
-      api.createOrUpdateDesignKitConfig(config, setActive),
+    mutationFn: ({ config, setActive }: { config: any; setActive?: boolean }) =>
+      api.createOrUpdateBrandKitConfig(config, setActive),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['design-kit'] })
+      queryClient.invalidateQueries({ queryKey: ['brand-kit'] })
     },
   })
 }
 
-export function useGenerateDesignKitConfig() {
+export function useGenerateBrandKitConfig() {
   const queryClient = useQueryClient()
-  
+
   return useMutation({
-    mutationFn: (useInternalDocs = true) => api.generateDesignKitConfig(useInternalDocs),
+    mutationFn: (useInternalDocs = true) => api.generateBrandKitConfig(useInternalDocs),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['design-kit'] })
+      queryClient.invalidateQueries({ queryKey: ['brand-kit'] })
     },
   })
 }
 
-export function useActivateDesignKitVersion() {
+export function useActivateBrandKitVersion() {
   const queryClient = useQueryClient()
-  
+
   return useMutation({
-    mutationFn: (version: string) => api.activateDesignKitVersion(version),
+    mutationFn: (version: string) => api.activateBrandKitVersion(version),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['design-kit'] })
+      queryClient.invalidateQueries({ queryKey: ['brand-kit'] })
+    },
+  })
+}
+
+// Competitor Research
+export function useCompetitorResearchJobs(limit = 20) {
+  return useQuery({
+    queryKey: ['competitor-research'],
+    queryFn: () => api.listCompetitorResearchJobs(limit),
+    staleTime: 30 * 1000, // 30s
+  })
+}
+
+export function useCompetitorResearchResult(jobId: string | null, polling = false) {
+  return useQuery({
+    queryKey: ['competitor-research', jobId],
+    queryFn: () => api.getCompetitorResearchResult(jobId!),
+    enabled: !!jobId,
+    refetchInterval: polling ? 3000 : false,
+    staleTime: 5000,
+  })
+}
+
+export function useCrawledUrlContent(jobId: string | null, enabled = false) {
+  return useQuery({
+    queryKey: ['competitor-research', jobId, 'crawled-content'],
+    queryFn: () => api.getCrawledUrlContent(jobId!),
+    enabled: !!jobId && enabled,
+    staleTime: Infinity, // crawled content never changes
+  })
+}
+
+export function useSubmitCompetitorResearch() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (request: import('@/types/api').CompetitorResearchRequest) =>
+      api.submitCompetitorResearch(request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['competitor-research'] })
+    },
+  })
+}
+
+// Per-user Settings Hooks
+export function useUserSettings() {
+  return useQuery({
+    queryKey: ['user-settings', 'me'],
+    queryFn: () => api.getUserSettings(),
+    retry: false, // 404 when no settings exist yet — don't retry
+  })
+}
+
+export function useUpdateUserSettings() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (settings: import('@/types/api').UserSettings) =>
+      api.updateUserSettings(settings),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-settings', 'me'] })
+    },
+  })
+}
+
+// Content Item Deletion
+export function useDeleteContentItem() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ contentType, fileId }: { contentType: string; fileId: string }) =>
+      api.deleteContentItem(contentType, fileId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content-sources'] })
     },
   })
 }

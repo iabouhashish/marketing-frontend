@@ -1,18 +1,10 @@
 'use client'
 
 import { Box, Typography, Paper } from '@mui/material'
-
-interface PrimaryKeywordMetadata {
-  keyword: string
-  search_volume?: number
-  difficulty_score?: number
-  relevance_score?: number
-  trend_direction?: string
-  trend_percentage?: number
-}
+import type { KeywordMetadata } from '@/types/api'
 
 interface PrimaryKeywordsMetadataProps {
-  metadata: PrimaryKeywordMetadata[]
+  metadata: KeywordMetadata[]
 }
 
 export function PrimaryKeywordsMetadata({ metadata }: PrimaryKeywordsMetadataProps) {
@@ -32,7 +24,7 @@ export function PrimaryKeywordsMetadata({ metadata }: PrimaryKeywordsMetadataPro
               {meta.keyword}
             </Typography>
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1.5 }}>
-              {meta.search_volume !== undefined && (
+              {meta.search_volume != null && (
                 <Box>
                   <Typography variant="caption" color="text.secondary" display="block">
                     Search Volume
@@ -42,7 +34,7 @@ export function PrimaryKeywordsMetadata({ metadata }: PrimaryKeywordsMetadataPro
                   </Typography>
                 </Box>
               )}
-              {meta.difficulty_score !== undefined && (
+              {meta.difficulty_score != null && (
                 <Box>
                   <Typography variant="caption" color="text.secondary" display="block">
                     Difficulty
@@ -52,7 +44,17 @@ export function PrimaryKeywordsMetadata({ metadata }: PrimaryKeywordsMetadataPro
                   </Typography>
                 </Box>
               )}
-              {meta.relevance_score !== undefined && (
+              {meta.cpc_estimate != null && (
+                <Box>
+                  <Typography variant="caption" color="text.secondary" display="block">
+                    CPC Estimate
+                  </Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                    ${meta.cpc_estimate.toFixed(2)}
+                  </Typography>
+                </Box>
+              )}
+              {meta.relevance_score != null && (
                 <Box>
                   <Typography variant="caption" color="text.secondary" display="block">
                     Relevance
@@ -69,7 +71,7 @@ export function PrimaryKeywordsMetadata({ metadata }: PrimaryKeywordsMetadataPro
                   </Typography>
                   <Typography variant="body2" sx={{ fontWeight: 500, color: meta.trend_direction === 'rising' ? 'success.main' : meta.trend_direction === 'declining' ? 'error.main' : 'text.secondary' }}>
                     {meta.trend_direction}
-                    {meta.trend_percentage !== undefined && ` (${meta.trend_percentage > 0 ? '+' : ''}${meta.trend_percentage.toFixed(1)}%)`}
+                    {meta.trend_percentage != null && ` (${meta.trend_percentage > 0 ? '+' : ''}${meta.trend_percentage.toFixed(1)}%)`}
                   </Typography>
                 </Box>
               )}

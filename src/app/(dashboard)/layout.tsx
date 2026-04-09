@@ -1,50 +1,85 @@
 'use client'
 
-import { useState } from 'react'
-import { usePathname } from 'next/navigation'
+import { useEffect } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { authClient } from '@/lib/auth-client'
 import Box from '@mui/material/Box'
-import {DashboardSidebar} from '@/components/layout/DashboardSidebar'
 import { DashboardAppBar } from '@/components/layout/DashboardAppBar'
-import { PendingApprovalsBanner } from '@/components/approvals/pending-approvals-banner'
+import { GlobalNotificationWatcher } from '@/components/approvals/pending-approvals-banner'
+import { ClientOnly } from '@/components/providers/ClientOnly'
 
-const DRAWER_WIDTH = 280
-
-export default function DashboardLayout({
+function DashboardLayoutContent({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false)
   const pathname = usePathname()
-  
-  // Hide banner on approvals page (page itself shows approvals)
-  const showBanner = pathname !== '/approvals'
+  const router = useRouter()
+  const { data: session, isPending } = authClient.useSession()
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen)
+  const devBypass = process.env.NEXT_PUBLIC_DEV_AUTH_BYPASS === 'true'
+
+  useEffect(() => {
+    if (devBypass) return
+
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : pathname
+
+    if (typeof window !== 'undefined' && currentPath.includes('/login')) {
+      return
+    }
+
+    if (!isPending && (!session || !session.user)) {
+      console.log('[DashboardLayout] No valid session, redirecting to login')
+      router.push('/login')
+    }
+  }, [isPending, session, router, pathname, devBypass])
+
+  if (!devBypass && isPending) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', bgcolor: '#0F0D0A' }}>
+        <Box sx={{ color: '#6B6154', fontFamily: 'var(--font-sans)', fontSize: '14px' }}>Loading...</Box>
+      </Box>
+    )
+  }
+
+  if (!devBypass && (!session || !session.user)) {
+    return null
   }
 
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
-      <DashboardAppBar onMenuClick={handleDrawerToggle} drawerWidth={DRAWER_WIDTH} />
-      <DashboardSidebar
-        drawerWidth={DRAWER_WIDTH}
-        mobileOpen={mobileOpen}
-        onDrawerToggle={handleDrawerToggle}
-      />
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', bgcolor: '#0F0D0A' }}>
+      <DashboardAppBar />
       <Box
         component="main"
         sx={{
           flexGrow: 1,
-          p: 3,
-          width: { sm: `calc(100% - ${DRAWER_WIDTH}px)` },
-          mt: '64px',
+          mt: '48px',
+          width: '100%',
+          px: { xs: 2, sm: 3, md: 4 },
+          py: 3,
+          maxWidth: 1440,
+          mx: 'auto',
         }}
       >
-        {showBanner && <PendingApprovalsBanner />}
+        <GlobalNotificationWatcher />
         {children}
       </Box>
     </Box>
   )
 }
 
+export default function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
+  return (
+    <ClientOnly fallback={
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh', bgcolor: '#0F0D0A' }}>
+        <Box sx={{ color: '#6B6154', fontFamily: 'var(--font-sans)', fontSize: '14px' }}>Loading...</Box>
+      </Box>
+    }>
+      <DashboardLayoutContent>{children}</DashboardLayoutContent>
+    </ClientOnly>
+  )
+}

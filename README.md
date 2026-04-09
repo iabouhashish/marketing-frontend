@@ -5,10 +5,10 @@ A modern, responsive frontend for the Marketing Tool built with Next.js 13+ and 
 ## Features
 
 - 🚀 **Next.js 13+ App Router** - Latest Next.js features with App Router
-- 🎨 **Modern UI** - Built with Tailwind CSS and Radix UI components
+- 🎨 **Modern UI** - Built with Material UI (MUI) components and a custom warm dark design system
 - 📱 **Responsive Design** - Works on desktop, tablet, and mobile
 - 🔄 **Real-time Updates** - Live pipeline monitoring and status updates
-- 📊 **Content Management** - Upload, view, and manage marketing content
+- 📊 **Content Management** - Upload, view, delete, and manage marketing content
 - ⚡ **Pipeline Control** - Run and monitor marketing pipelines
 - 🔍 **Content Analysis** - Analyze content for marketing potential
 - 🎯 **TypeScript** - Full type safety throughout the application
@@ -17,11 +17,11 @@ A modern, responsive frontend for the Marketing Tool built with Next.js 13+ and 
 
 - **Framework**: Next.js 13+ with App Router
 - **Language**: TypeScript
-- **Styling**: Tailwind CSS
-- **UI Components**: Radix UI + Custom components
+- **Styling**: Material UI (MUI) with custom design system (see DESIGN.md)
+- **UI Components**: MUI + custom components
 - **State Management**: TanStack Query (React Query)
 - **HTTP Client**: Axios
-- **Icons**: Lucide React
+- **Icons**: MUI Icons
 - **Deployment**: Vercel
 
 ## Getting Started
@@ -50,10 +50,23 @@ npm install
 cp env.example .env.local
 ```
 
-4. Update `.env.local` with your API URL:
+4. Update `.env.local` with your configuration:
 ```bash
+# Backend API Configuration
 NEXT_PUBLIC_BACKEND_API_BASE_URL=http://localhost:8000
 NEXT_PUBLIC_BACKEND_WEBSOCKET_URL=ws://localhost:8000
+
+# Keycloak Frontend Configuration (REQUIRED for authentication)
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your-nextauth-secret-here  # Generate with: openssl rand -base64 32
+KEYCLOAK_CLIENT_ID=marketing-tool-frontend
+KEYCLOAK_CLIENT_SECRET=your-frontend-client-secret
+KEYCLOAK_ISSUER=https://your-keycloak-server.com/realms/your-realm-name
+```
+
+**Important**: Generate a secure `NEXTAUTH_SECRET`:
+```bash
+openssl rand -base64 32
 ```
 
 5. Start the development server:
@@ -65,11 +78,30 @@ npm run dev
 
 ## Environment Variables
 
+### Required for Local Development
+
+| Variable | Description | Example |
+|----------|-------------|---------|
+| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | Backend API URL | `http://localhost:8000` |
+| `NEXT_PUBLIC_BACKEND_WEBSOCKET_URL` | WebSocket URL for real-time updates | `ws://localhost:8000` |
+| `NEXTAUTH_URL` | Base URL of your application | `http://localhost:3000` |
+| `NEXTAUTH_SECRET` | Secret for encrypting JWT tokens | Generate with `openssl rand -base64 32` |
+| `KEYCLOAK_CLIENT_ID` | Keycloak frontend client ID | `marketing-tool-frontend` |
+| `KEYCLOAK_CLIENT_SECRET` | Keycloak frontend client secret | Get from Keycloak admin console |
+| `KEYCLOAK_ISSUER` | Keycloak issuer URL | `https://your-keycloak-server.com/realms/your-realm` |
+
+### Optional
+
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `NEXT_PUBLIC_BACKEND_API_BASE_URL` | Backend API URL | `http://localhost:8000` or `/api` (relative) |
-| `NEXT_PUBLIC_BACKEND_WEBSOCKET_URL` | WebSocket URL for real-time updates | `ws://localhost:8000` or `wss://domain/api` |
-| `NEXT_PUBLIC_API_KEY` | API key for authentication (optional) | - |
+| `NEXT_PUBLIC_API_KEY` | API key for authentication (if not using Keycloak) | - |
+
+### Setting Up Keycloak
+
+1. Follow the [Keycloak Setup Guide](../marketing_tool/docs/KEYCLOAK_SETUP.md) in the backend repository
+2. Create a frontend client in Keycloak (public client)
+3. Copy the client ID and secret to your `.env.local` file
+4. Set `KEYCLOAK_ISSUER` to your Keycloak realm URL
 
 ## Project Structure
 

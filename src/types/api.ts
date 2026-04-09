@@ -1,7 +1,7 @@
 // API Response Types based on your backend models
 
 // Job Management Types
-export type JobStatus = 'pending' | 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled'
+export type JobStatus = 'pending' | 'queued' | 'processing' | 'completed' | 'failed' | 'cancelled' | 'waiting_for_approval'
 
 export interface PipelineStepInfo {
   step_name: string
@@ -17,6 +17,7 @@ export interface Job {
   type: string
   status: JobStatus
   content_id: string
+  user_id?: string
   created_at: string
   started_at?: string
   completed_at?: string
@@ -36,6 +37,12 @@ export interface Job {
   }
   // Quality warnings (from result.quality_warnings)
   quality_warnings?: string[]
+  // User who triggered the job (from metadata)
+  triggered_by?: {
+    user_id: string
+    username?: string
+    email?: string
+  }
 }
 
 export interface JobSubmissionResponse {
@@ -91,6 +98,7 @@ export interface ReadyResponse {
 
 export interface ContentSource {
   name: string
+  display_name?: string
   type: string
   status: string
   healthy: boolean
@@ -109,6 +117,7 @@ export interface ContentItem {
   snippet: string
   created_at: string
   source_url?: string
+  author?: string
   metadata: Record<string, any>
 }
 
@@ -157,13 +166,50 @@ export interface AnalyzeRequest {
   options?: Record<string, any>
 }
 
+export interface PipelineStepConfig {
+  step_name: string
+  model?: string
+  temperature?: number
+  max_retries?: number
+}
+
+export interface EngineConfig {
+  default_engine: 'llm' | 'local_semantic'
+  field_overrides?: Record<string, 'llm' | 'local_semantic'>
+  serp_analysis_model?: string
+}
+
+export interface PipelineConfig {
+  default_temperature?: number
+  default_max_retries?: number
+  step_configs?: Record<string, PipelineStepConfig>
+  seo_keywords_engine_config?: EngineConfig
+}
+
+export interface RetryStrategyConfig {
+  max_retries?: number
+  circuit_breaker?: {
+    failure_threshold?: number
+    recovery_timeout?: number
+    half_open_max_calls?: number
+  }
+}
+
+export interface PipelineSettings {
+  pipeline_config: PipelineConfig
+  optional_steps: string[]
+  retry_strategy?: RetryStrategyConfig
+}
+
 export interface PipelineRequest {
   content: ContentContext
+  output_content_type?: string
   options?: {
     skip_seo?: boolean
     lang?: string
     [key: string]: any
   }
+  pipeline_config?: PipelineConfig
 }
 
 export interface ContentAnalysisResponse {
@@ -173,15 +219,46 @@ export interface ContentAnalysisResponse {
   content_id: string
 }
 
+export interface FailedStep {
+  step_name: string
+  step_number: number
+  error: string
+  optional: boolean
+}
+
 export interface PipelineResult {
   pipeline_status: string
   step_results: Record<string, any>
   final_content: any
-  quality_metrics: Record<string, number>
-  performance_analysis: Record<string, any>
-  error_log: string[]
-  recommendations: string[]
-  next_steps: string[]
+  quality_warnings?: string[]
+  input_content?: any
+  metadata?: {
+    job_id?: string
+    content_id?: string
+    content_type?: string
+    title?: string
+    steps_completed?: number
+    execution_time_seconds?: number
+    total_tokens_used?: number
+    model?: string
+    pipeline_config?: PipelineConfig
+    completed_at?: string
+    failed_steps?: FailedStep[]
+    partial_success?: boolean
+    step_info?: Array<{
+      step_name: string
+      step_number: number
+      status: string
+      execution_time?: number
+      tokens_used?: number
+      error_message?: string
+    }>
+  }
+  quality_metrics?: Record<string, number>
+  performance_analysis?: Record<string, any>
+  error_log?: string[]
+  recommendations?: string[]
+  next_steps?: string[]
   // Step-by-step results based on pipeline.yml
   content_analysis_result?: any
   seo_keywords_result?: any
@@ -266,21 +343,29 @@ export interface FileUploadStatusResponse {
 }
 
 // Processor-specific request types
+export type OutputContentType = 'blog_post' | 'press_release' | 'case_study' | 'social_media_post'
+export type SocialMediaPlatform = 'linkedin' | 'hackernews' | 'email'
+export type EmailType = 'newsletter' | 'promotional'
+
 export interface BlogProcessorRequest {
   content: BlogPostContent
-  output_content_type?: 'blog_post' | 'press_release' | 'case_study'
+  output_content_type?: OutputContentType
+  social_media_platform?: SocialMediaPlatform
+  social_media_platforms?: SocialMediaPlatform[]
+  email_type?: EmailType
+  variations_count?: number
   options?: Record<string, any>
 }
 
 export interface ReleaseNotesProcessorRequest {
   content: ReleaseNotesContent
-  output_content_type?: 'blog_post' | 'press_release' | 'case_study'
+  output_content_type?: OutputContentType
   options?: Record<string, any>
 }
 
 export interface TranscriptProcessorRequest {
   content: TranscriptContent
-  output_content_type?: 'blog_post' | 'press_release' | 'case_study'
+  output_content_type?: OutputContentType
   options?: Record<string, any>
 }
 
@@ -318,14 +403,60 @@ export interface TranscriptProcessorResponse extends ProcessorResponse {
 }
 
 // Approval System Types
-export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'modified'
-export type ApprovalDecision = 'approve' | 'reject' | 'modify'
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'modified' | 'rerun'
+export type ApprovalDecision = 'approve' | 'reject' | 'modify' | 'rerun'
 
 export interface SelectedKeywords {
   primary?: string[]
   secondary?: string[]
   lsi?: string[]
   long_tail?: string[]
+}
+
+// SEO Keywords Types
+export interface KeywordMetadata {
+  keyword: string
+  search_volume?: number
+  difficulty_score?: number
+  cpc_estimate?: number
+  trend_direction?: 'rising' | 'stable' | 'declining'
+  trend_percentage?: number
+  relevance_score?: number
+}
+
+export interface KeywordDensityAnalysis {
+  keyword: string
+  current_density: number
+  optimal_density: number
+  occurrences: number
+  placement_locations: string[]
+}
+
+export interface KeywordCluster {
+  cluster_name: string
+  keywords: string[]
+  primary_keyword?: string
+  topic_theme?: string
+}
+
+export interface SEOKeywordsResult {
+  main_keyword: string
+  primary_keywords: string[]
+  secondary_keywords?: string[]
+  lsi_keywords?: string[]
+  long_tail_keywords?: string[]
+  keyword_density?: Record<string, number>
+  keyword_density_analysis?: KeywordDensityAnalysis[]
+  search_intent: string
+  keyword_difficulty?: Record<string, number>
+  primary_keywords_metadata?: KeywordMetadata[]
+  secondary_keywords_metadata?: KeywordMetadata[]
+  long_tail_keywords_metadata?: KeywordMetadata[]
+  keyword_clusters?: KeywordCluster[]
+  search_volume_summary?: Record<string, number>
+  optimization_recommendations?: string[]
+  confidence_score?: number
+  relevance_score?: number
 }
 
 export interface ApprovalRequest {
@@ -350,9 +481,16 @@ export interface ApprovalListItem {
   job_id: string
   agent_name: string
   step_name: string
+  pipeline_step?: string
   status: ApprovalStatus
   created_at: string
   reviewed_at?: string
+  input_title?: string
+  triggered_by?: {
+    user_id: string
+    username?: string
+    email?: string
+  }
 }
 
 export interface PendingApprovalsResponse {
@@ -384,8 +522,25 @@ export interface ApprovalStats {
   approved: number
   rejected: number
   modified: number
+  rerun: number
   avg_review_time_seconds?: number
   approval_rate: number
+}
+
+// Per-user settings
+export interface UserSettings {
+  disabled_steps?: string[] | null
+  require_approval?: boolean | null
+  approval_agents?: string[] | null
+  auto_approve_threshold?: number | null
+  approval_timeout_seconds?: number | null
+  preferred_temperature?: number | null
+}
+
+export interface UserSettingsResponse extends UserSettings {
+  user_id: string
+  created_at: string
+  updated_at: string
 }
 
 // Analytics Types
@@ -474,6 +629,19 @@ export interface StepInfo {
   error_message?: string
 }
 
+export interface PendingApprovalSummary {
+  id: string
+  job_id: string
+  pipeline_step: string
+  step_name: string
+  status: string
+  input_data: Record<string, any>
+  output_data: Record<string, any>
+  confidence_score?: number
+  suggestions?: string[]
+  created_at: string
+}
+
 export interface JobResultsSummary {
   job_id: string
   metadata: Record<string, any>
@@ -487,6 +655,7 @@ export interface JobResultsSummary {
     step_info?: PipelineStepInfo[]
   }
   quality_warnings?: string[]
+  pending_approvals?: PendingApprovalSummary[]
 }
 
 export interface JobListItem {
@@ -497,7 +666,7 @@ export interface JobListItem {
   completed_at?: string
   step_count: number
   created_at?: string
-  status?: string
+  status?: JobStatus
   subjob_count?: number
   subjob_status?: {
     total: number
@@ -508,6 +677,43 @@ export interface JobListItem {
     failed: number
   }
   chain_status?: 'all_completed' | 'in_progress' | 'blocked' | 'failed'
+  triggered_by?: {
+    user_id: string
+    username?: string
+    email?: string
+  }
+  pending_approval_count?: number
+  user_id?: string
+  error_message?: string
+  metadata?: Record<string, any>
+}
+
+// Pipeline Flow Types
+export interface StepInputOutput {
+  step_name: string
+  step_number: number
+  input_snapshot: Record<string, any>
+  output: Record<string, any>
+  context_keys_used: string[]
+  execution_metadata: {
+    execution_time?: number
+    tokens_used?: number
+    status?: string
+    error_message?: string
+  }
+}
+
+export interface PipelineFlowResponse {
+  job_id: string
+  input_content: Record<string, any>
+  steps: StepInputOutput[]
+  final_output: Record<string, any>
+  execution_summary: {
+    total_execution_time_seconds?: number
+    total_tokens_used?: number
+    total_steps: number
+    quality_warnings?: string[]
+  }
 }
 
 // Internal Docs Configuration
@@ -587,7 +793,7 @@ export interface InternalDocsConfig {
   is_active: boolean
 }
 
-// Design Kit Configuration
+// Brand Kit Configuration
 // Step Execution Types
 export interface StepInfo {
   step_name: string
@@ -609,6 +815,7 @@ export interface StepRequirementsResponse {
 export interface StepExecutionRequest {
   content: Record<string, any>
   context: Record<string, any>
+  pipeline_config?: PipelineConfig
 }
 
 export interface StepExecutionResponse {
@@ -618,7 +825,16 @@ export interface StepExecutionResponse {
   message: string
 }
 
-export interface DesignKitConfig {
+export interface ContentTypeConfig {
+  section_order?: string[]
+  word_count_range?: { min: number; max: number }
+  paragraph_length_range?: { min: number; max: number }
+  heading_depth?: string
+  include_tldr?: boolean
+  include_summary?: boolean
+}
+
+export interface BrandKitConfig {
   // Visual Design
   visual_components?: Array<Record<string, string>>
   color_scheme?: Record<string, string>
@@ -684,12 +900,179 @@ export interface DesignKitConfig {
   conclusion_frames: string[]
   common_faqs: Array<{ question: string; answer: string }>
   
+  // SEO (extended)
+  on_page_seo_requirements?: string[]
+
+  // Brand Intelligence
+  about_the_brand?: string
+  ideal_customer_profile?: string
+  brand_point_of_view?: string
+  competitive_differentiation_angle?: string
+  author_persona?: string
+  competitors?: string[]
+  success_metrics?: string[]
+  writing_samples?: string[]
+
   // Content Type Variations
-  content_type_configs?: Record<string, Record<string, any>>
-  
+  blog_config?: ContentTypeConfig
+  press_config?: ContentTypeConfig
+  case_config?: ContentTypeConfig
+
   // Metadata
   version: string
   created_at: string
   updated_at: string
   is_active: boolean
+}
+
+// ============================================================
+// Competitor Research Types
+// ============================================================
+
+export type CompetitorResearchStatus = 'pending' | 'processing' | 'completed' | 'failed'
+
+export interface ContentStructureAnalysis {
+  word_count?: number | null
+  heading_count?: number | null
+  paragraph_count?: number | null
+  has_images?: boolean | null
+  has_video?: boolean | null
+  has_lists?: boolean | null
+  has_code_blocks?: boolean | null
+  content_format?: string | null
+  estimated_read_time_minutes?: number | null
+}
+
+export interface SEOSignals {
+  primary_keyword?: string | null
+  keyword_in_title?: boolean | null
+  keyword_in_first_paragraph?: boolean | null
+  meta_description_quality?: string | null
+  internal_links_count?: number | null
+  external_links_count?: number | null
+  schema_markup_detected?: boolean | null
+  url_structure_quality?: string | null
+}
+
+export interface EngagementSignals {
+  call_to_action_present?: boolean | null
+  call_to_action_quality?: string | null
+  emotional_hooks?: string[]
+  social_proof_present?: boolean | null
+  personalization_level?: string | null
+}
+
+export interface SocialMediaSignals {
+  platform?: string | null
+  hashtag_count?: number | null
+  hashtags?: string[]
+  hook_strength?: string | null
+  hook_text?: string | null
+  media_type?: string | null
+  post_length_category?: string | null
+  engagement_format?: string | null
+}
+
+export interface ContentStrengthFactor {
+  factor: string
+  description: string
+  impact: 'high' | 'medium' | 'low'
+}
+
+export interface ContentWeaknessFactor {
+  factor: string
+  description: string
+  opportunity: string
+}
+
+export interface CompetitorContentAnalysis {
+  url?: string | null
+  title?: string | null
+  content_type: 'blog' | 'social_media' | 'unknown'
+  platform?: string | null
+  analyzed_at: string
+  structure?: ContentStructureAnalysis | null
+  seo_signals?: SEOSignals | null
+  engagement_signals?: EngagementSignals | null
+  social_signals?: SocialMediaSignals | null
+  overall_quality_score?: number | null
+  performance_tier?: 'top' | 'above_average' | 'average' | 'below_average' | null
+  strength_factors: ContentStrengthFactor[]
+  weakness_factors: ContentWeaknessFactor[]
+  key_topics_covered: string[]
+  tone_and_voice?: string | null
+  target_audience?: string | null
+  unique_angle?: string | null
+  actionable_insights: string[]
+  content_snippet?: string | null
+}
+
+export interface CompetitorResearchSummary {
+  top_content_patterns: string[]
+  winning_content_formats: string[]
+  common_topics: string[]
+  content_gaps: string[]
+  seo_opportunities: string[]
+  social_media_tactics: string[]
+  recommended_content_strategy?: string | null
+  quick_wins: string[]
+}
+
+export interface CompetitorResearchRequest {
+  competitor_urls?: string[]
+  competitor_content?: Array<{
+    title?: string
+    content?: string
+    url?: string
+    platform?: string
+    content_type?: string
+  }>
+  content_type?: 'blog' | 'social_media' | 'both'
+  your_niche?: string
+  your_content_goals?: string
+  focus_platforms?: string[]
+}
+
+export interface CompetitorResearchListItem {
+  job_id: string
+  status: CompetitorResearchStatus
+  content_type: string
+  competitor_count: number
+  your_niche?: string | null
+  created_at: string
+  completed_at?: string | null
+}
+
+export interface CrawledUrlContent {
+  id: number
+  research_job_id: string
+  url: string
+  title?: string | null
+  full_content?: string | null
+  meta_description?: string | null
+  word_count?: number | null
+  fetched_at: string
+}
+
+export interface CompetitorResearchJobRecord {
+  job_id: string
+  user_id?: string | null
+  status: CompetitorResearchStatus
+  content_type: string
+  your_niche?: string | null
+  your_content_goals?: string | null
+  request_data?: CompetitorResearchRequest | null
+  result_data?: {
+    job_id: string
+    status: CompetitorResearchStatus
+    analyses: CompetitorContentAnalysis[]
+    summary?: CompetitorResearchSummary | null
+    created_at: string
+    completed_at?: string | null
+    error?: string | null
+  } | null
+  competitor_count: number
+  error?: string | null
+  created_at: string
+  completed_at?: string | null
 }

@@ -20,13 +20,13 @@ import CircularProgress from '@mui/material/CircularProgress'
 import Chip from '@mui/material/Chip'
 import LinearProgress from '@mui/material/LinearProgress'
 import Divider from '@mui/material/Divider'
-import Accordion from '@mui/material/Accordion'
-import AccordionSummary from '@mui/material/AccordionSummary'
-import AccordionDetails from '@mui/material/AccordionDetails'
 import InfoIcon from '@mui/icons-material/Info'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
+import DownloadIcon from '@mui/icons-material/Download'
+import { AccordionSection } from '@/components/shared/AccordionSection'
+import { JsonDisplay } from '@/components/shared/JsonDisplay'
+import { CopyButton } from '@/components/shared/CopyButton'
 
 interface ContentInput {
   id?: string
@@ -100,6 +100,21 @@ export function StepExecutor() {
       }
       return 2000 // Poll every 2 seconds
     },
+  })
+
+  // Fetch step result when job completes to get input snapshot and output
+  const { data: stepResultData } = useQuery({
+    queryKey: ['step-result-detail', jobId, selectedStep],
+    queryFn: async () => {
+      if (!jobId || !selectedStep || jobStatus?.status !== 'completed') return null
+      try {
+        const response = await api.getStepResult(jobId, selectedStep)
+        return response.data
+      } catch (e) {
+        return null
+      }
+    },
+    enabled: !!jobId && !!selectedStep && jobStatus?.status === 'completed',
   })
 
   // Execute step mutation
@@ -281,40 +296,36 @@ export function StepExecutor() {
             } : {},
           }}
         />
-        <Accordion sx={{ mt: 1 }}>
-          <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-            <Typography variant="caption" color="text.secondary">
-              Show Example
-            </Typography>
-          </AccordionSummary>
-          <AccordionDetails>
-            <Box
-              component="pre"
-              sx={{
-                bgcolor: 'grey.100',
-                p: 2,
-                borderRadius: 1,
-                overflow: 'auto',
-                fontSize: '0.75rem',
-                fontFamily: 'monospace',
-                whiteSpace: 'pre-wrap',
-                wordBreak: 'break-word',
-              }}
-            >
-              {exampleValue}
-            </Box>
-            <Button
-              size="small"
-              variant="outlined"
-              sx={{ mt: 1 }}
-              onClick={() => {
-                setContextInputs({ ...contextInputs, [key]: exampleValue })
-              }}
-            >
-              Use Example
-            </Button>
-          </AccordionDetails>
-        </Accordion>
+        <AccordionSection
+          title={<Typography variant="caption" color="text.secondary">Show Example</Typography>}
+          defaultExpanded={false}
+        >
+          <Box
+            component="pre"
+            sx={{
+              bgcolor: 'grey.100',
+              p: 2,
+              borderRadius: 1,
+              overflow: 'auto',
+              fontSize: '0.75rem',
+              fontFamily: 'monospace',
+              whiteSpace: 'pre-wrap',
+              wordBreak: 'break-word',
+            }}
+          >
+            {exampleValue}
+          </Box>
+          <Button
+            size="small"
+            variant="outlined"
+            sx={{ mt: 1 }}
+            onClick={() => {
+              setContextInputs({ ...contextInputs, [key]: exampleValue })
+            }}
+          >
+            Use Example
+          </Button>
+        </AccordionSection>
       </Box>
     )
   }
@@ -416,28 +427,24 @@ export function StepExecutor() {
                   fullWidth
                   helperText="Unique identifier for the content"
                 />
-                <Accordion sx={{ mt: 1 }}>
-                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography variant="caption" color="text.secondary">
-                      Show Example
-                    </Typography>
-                  </AccordionSummary>
-                  <AccordionDetails>
-                    <Box
-                      component="pre"
-                      sx={{
-                        bgcolor: 'grey.100',
-                        p: 2,
-                        borderRadius: 1,
-                        overflow: 'auto',
-                        fontSize: '0.75rem',
-                        fontFamily: 'monospace',
-                      }}
-                    >
-                      "content-123"
-                    </Box>
-                  </AccordionDetails>
-                </Accordion>
+                <AccordionSection
+                  title={<Typography variant="caption" color="text.secondary">Show Example</Typography>}
+                  defaultExpanded={false}
+                >
+                  <Box
+                    component="pre"
+                    sx={{
+                      bgcolor: 'grey.100',
+                      p: 2,
+                      borderRadius: 1,
+                      overflow: 'auto',
+                      fontSize: '0.75rem',
+                      fontFamily: 'monospace',
+                    }}
+                  >
+                    "content-123"
+                  </Box>
+                </AccordionSection>
               </Box>
               <Box>
                 <TextField
@@ -450,29 +457,25 @@ export function StepExecutor() {
                   fullWidth
                   helperText="Title of the content"
                 />
-                <Accordion sx={{ mt: 1 }}>
-                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography variant="caption" color="text.secondary">
-                      Show Example
-                    </Typography>
-                  </AccordionSummary>
-                  <AccordionDetails>
-                    <Box
-                      component="pre"
-                      sx={{
-                        bgcolor: 'grey.100',
-                        p: 2,
-                        borderRadius: 1,
-                        overflow: 'auto',
-                        fontSize: '0.75rem',
-                        fontFamily: 'monospace',
-                        whiteSpace: 'pre-wrap',
-                      }}
-                    >
-                      "Example Blog Post Title"
-                    </Box>
-                  </AccordionDetails>
-                </Accordion>
+                <AccordionSection
+                  title={<Typography variant="caption" color="text.secondary">Show Example</Typography>}
+                  defaultExpanded={false}
+                >
+                  <Box
+                    component="pre"
+                    sx={{
+                      bgcolor: 'grey.100',
+                      p: 2,
+                      borderRadius: 1,
+                      overflow: 'auto',
+                      fontSize: '0.75rem',
+                      fontFamily: 'monospace',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    "Example Blog Post Title"
+                  </Box>
+                </AccordionSection>
               </Box>
               <Box>
                 <TextField
@@ -487,29 +490,25 @@ export function StepExecutor() {
                   fullWidth
                   helperText="Main content text"
                 />
-                <Accordion sx={{ mt: 1 }}>
-                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography variant="caption" color="text.secondary">
-                      Show Example
-                    </Typography>
-                  </AccordionSummary>
-                  <AccordionDetails>
-                    <Box
-                      component="pre"
-                      sx={{
-                        bgcolor: 'grey.100',
-                        p: 2,
-                        borderRadius: 1,
-                        overflow: 'auto',
-                        fontSize: '0.75rem',
-                        fontFamily: 'monospace',
-                        whiteSpace: 'pre-wrap',
-                      }}
-                    >
-                      "This is example content for the blog post. It can contain multiple paragraphs and should provide context for the pipeline step to process."
-                    </Box>
-                  </AccordionDetails>
-                </Accordion>
+                <AccordionSection
+                  title={<Typography variant="caption" color="text.secondary">Show Example</Typography>}
+                  defaultExpanded={false}
+                >
+                  <Box
+                    component="pre"
+                    sx={{
+                      bgcolor: 'grey.100',
+                      p: 2,
+                      borderRadius: 1,
+                      overflow: 'auto',
+                      fontSize: '0.75rem',
+                      fontFamily: 'monospace',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    "This is example content for the blog post. It can contain multiple paragraphs and should provide context for the pipeline step to process."
+                  </Box>
+                </AccordionSection>
               </Box>
               <Box>
                 <TextField
@@ -523,29 +522,25 @@ export function StepExecutor() {
                   fullWidth
                   helperText="Short excerpt or summary"
                 />
-                <Accordion sx={{ mt: 1 }}>
-                  <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-                    <Typography variant="caption" color="text.secondary">
-                      Show Example
-                    </Typography>
-                  </AccordionSummary>
-                  <AccordionDetails>
-                    <Box
-                      component="pre"
-                      sx={{
-                        bgcolor: 'grey.100',
-                        p: 2,
-                        borderRadius: 1,
-                        overflow: 'auto',
-                        fontSize: '0.75rem',
-                        fontFamily: 'monospace',
-                        whiteSpace: 'pre-wrap',
-                      }}
-                    >
-                      "A brief summary of the content..."
-                    </Box>
-                  </AccordionDetails>
-                </Accordion>
+                <AccordionSection
+                  title={<Typography variant="caption" color="text.secondary">Show Example</Typography>}
+                  defaultExpanded={false}
+                >
+                  <Box
+                    component="pre"
+                    sx={{
+                      bgcolor: 'grey.100',
+                      p: 2,
+                      borderRadius: 1,
+                      overflow: 'auto',
+                      fontSize: '0.75rem',
+                      fontFamily: 'monospace',
+                      whiteSpace: 'pre-wrap',
+                    }}
+                  >
+                    "A brief summary of the content..."
+                  </Box>
+                </AccordionSection>
               </Box>
               <FormControl fullWidth>
                 <InputLabel>Content Type (optional)</InputLabel>
@@ -667,37 +662,77 @@ export function StepExecutor() {
                   sx={{ mb: 2, height: 8, borderRadius: 4 }}
                 />
               )}
-              {jobStatus.status === 'completed' && jobStatus.result && (
-                <Box sx={{ mt: 3 }}>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                    Result
-                  </Typography>
-                  <Paper
-                    elevation={0}
-                    sx={{
-                      p: 2,
-                      bgcolor: 'background.paper',
-                      borderRadius: 1,
-                      border: 1,
-                      borderColor: 'divider',
-                      maxHeight: 400,
-                      overflow: 'auto',
-                    }}
-                  >
-                    <Typography
-                      component="pre"
-                      sx={{
-                        fontFamily: 'monospace',
-                        fontSize: '0.75rem',
-                        m: 0,
-                        whiteSpace: 'pre-wrap',
-                        wordBreak: 'break-word',
-                      }}
-                    >
-                      {JSON.stringify(jobStatus.result, null, 2)}
-                    </Typography>
-                  </Paper>
-                </Box>
+              {jobStatus.status === 'completed' && (
+                <>
+                  {/* Inputs Used Section */}
+                  {stepResultData?.input_snapshot && (
+                    <Box sx={{ mt: 3 }}>
+                      <AccordionSection
+                        title={
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                              Inputs Used
+                            </Typography>
+                            {stepResultData.context_keys_used && stepResultData.context_keys_used.length > 0 && (
+                              <Chip label={`${stepResultData.context_keys_used.length} context keys`} size="small" sx={{ ml: 2 }} />
+                            )}
+                          </Box>
+                        }
+                        defaultExpanded={false}
+                      >
+                        <Box sx={{ position: 'relative' }}>
+                          <JsonDisplay data={stepResultData.input_snapshot} maxHeight={400} />
+                          <Box sx={{ position: 'absolute', top: 8, right: 8 }}>
+                            <CopyButton text={JSON.stringify(stepResultData.input_snapshot, null, 2)} label="Input" />
+                          </Box>
+                        </Box>
+                        {stepResultData.context_keys_used && stepResultData.context_keys_used.length > 0 && (
+                          <Box sx={{ mt: 1 }}>
+                            <Typography variant="caption" color="text.secondary">
+                              Context keys used: {stepResultData.context_keys_used.join(', ')}
+                            </Typography>
+                          </Box>
+                        )}
+                      </AccordionSection>
+                    </Box>
+                  )}
+
+                  {/* Output Generated Section */}
+                  {(stepResultData?.result || jobStatus.result) && (
+                    <Box sx={{ mt: 3 }}>
+                      <AccordionSection title="Output Generated" defaultExpanded={true}>
+                        <Box sx={{ position: 'relative' }}>
+                          <JsonDisplay data={stepResultData?.result || jobStatus.result} maxHeight={400} />
+                          <Box sx={{ position: 'absolute', top: 8, right: 8, display: 'flex', gap: 1 }}>
+                            <CopyButton
+                              text={JSON.stringify(stepResultData?.result || jobStatus.result, null, 2)}
+                              label="Output"
+                            />
+                            <Button
+                              size="small"
+                              startIcon={<DownloadIcon />}
+                              onClick={() => {
+                                const blob = new Blob(
+                                  [JSON.stringify(stepResultData?.result || jobStatus.result, null, 2)],
+                                  { type: 'application/json' }
+                                )
+                                const url = URL.createObjectURL(blob)
+                                const a = document.createElement('a')
+                                a.href = url
+                                a.download = `${selectedStep}_output_${jobId}.json`
+                                a.click()
+                                URL.revokeObjectURL(url)
+                              }}
+                              sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: 'white', '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' } }}
+                            >
+                              Download
+                            </Button>
+                          </Box>
+                        </Box>
+                      </AccordionSection>
+                    </Box>
+                  )}
+                </>
               )}
             </Card>
           )}

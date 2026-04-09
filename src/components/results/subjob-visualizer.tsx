@@ -1,9 +1,10 @@
 'use client'
 
-import { Box, Typography, Chip, Stack, LinearProgress, Card, CardContent, Divider, Accordion, AccordionSummary, AccordionDetails, IconButton, Tooltip } from '@mui/material'
+import { Box, Typography, Chip, Stack, LinearProgress, Card, CardContent, Divider, Accordion, AccordionSummary, AccordionDetails, Tooltip, IconButton } from '@mui/material'
 import { CheckCircle, Circle, Cancel, Security, AccessTime, ExpandMore, ContentCopy } from '@mui/icons-material'
-import type { StepInfo, JobResultsSummary, ApprovalListItem } from '@/types/api'
-import { showSuccessToast, showErrorToast } from '@/lib/toast-utils'
+import type { JobResultsSummary, ApprovalListItem } from '@/types/api'
+import { AccordionSection } from '@/components/shared/AccordionSection'
+import { CopyButton } from '@/components/shared/CopyButton'
 
 export interface SubjobStep {
   id: string
@@ -19,17 +20,16 @@ export interface SubjobStep {
 
 interface SubjobData {
   title?: string
-  input?: any
-  output?: any
-  step_results?: Record<string, any>
+  input?: string | Record<string, unknown>
+  output?: string | Record<string, unknown>
+  step_results?: Record<string, unknown>
   final_content?: string
-  metadata?: Record<string, any>
+  metadata?: Record<string, unknown>
+  input_content?: string
 }
 
 interface SubjobVisualizerProps {
   jobResults: JobResultsSummary
-  parentJobSteps?: SubjobStep[]
-  subjobSteps?: SubjobStep[]
   approvalTimestamp?: string
   onSubjobClick?: (subjobId: string) => void
   subjobApprovals?: Record<string, ApprovalListItem[]>
@@ -38,22 +38,11 @@ interface SubjobVisualizerProps {
 
 export function SubjobVisualizer({ 
   jobResults, 
-  parentJobSteps = [], 
-  subjobSteps = [],
   approvalTimestamp,
   onSubjobClick,
   subjobApprovals = {},
   subjobResults = {}
 }: SubjobVisualizerProps) {
-  // Copy to clipboard helper
-  const copyToClipboard = async (text: string, label: string = 'Content') => {
-    try {
-      await navigator.clipboard.writeText(text);
-      showSuccessToast('Copied!', `${label} copied to clipboard`);
-    } catch (err) {
-      showErrorToast('Copy Failed', 'Failed to copy to clipboard');
-    }
-  };
 
   // Group steps by job_id
   const allSteps = jobResults.steps || []
@@ -65,15 +54,15 @@ export function SubjobVisualizer({
   
   // Combine steps with metadata
   const combinedSteps: SubjobStep[] = allSteps.map((step, idx) => ({
-    id: step.filename || `step-${idx}`,
-    name: step.step_name.replace(/_/g, ' '),
-    status: step.status === 'failed' ? 'failed' : step.status === 'success' ? 'completed' : 'completed',
-    timestamp: step.timestamp,
-    execution_time: step.execution_time,
-    tokens_used: step.tokens_used,
-    job_id: step.job_id,
-    error_message: step.error_message,
-    execution_context_id: step.execution_context_id
+    id: step?.filename || `step-${idx}`,
+    name: step?.step_name?.replace(/_/g, ' ') || 'Unknown Step',
+    status: step?.status === 'failed' ? 'failed' : step?.status === 'success' ? 'completed' : 'completed',
+    timestamp: step?.timestamp,
+    execution_time: step?.execution_time,
+    tokens_used: step?.tokens_used,
+    job_id: step?.job_id,
+    error_message: step?.error_message,
+    execution_context_id: step?.execution_context_id
   }))
   
   const approvalIndex = parentSteps.length > 0 && resumeSteps.length > 0 ? parentSteps.length : -1
@@ -260,29 +249,32 @@ export function SubjobVisualizer({
           <Stack spacing={2}>
             {jobResults.subjobs.map((subjobId) => {
               // Get content type from parent job (subjobs have the same content type as parent)
-              const contentType = jobResults.metadata?.content_type || 'resume_pipeline';
-              const approvals = subjobApprovals[subjobId] || [];
-              const subjobResult = subjobResults[subjobId];
+              const contentType = jobResults?.metadata?.content_type || 'resume_pipeline';
+              const approvals = subjobApprovals?.[subjobId] || [];
+              const subjobResult = subjobResults?.[subjobId];
               
               // Extract title from result
               const title = subjobResult?.metadata?.title ||
                           subjobResult?.step_results?.article_generation?.article_title ||
                           subjobResult?.step_results?.seo_optimization?.meta_title ||
-                          `Resume Job (${contentType})`;
+                          `Resume Job (${contentType})` || 'Unknown Job';
               
-              // Extract input - try to get from metadata or step results
+              // Extract input - try to get from root level first, then metadata
               // Input is typically the original content that was processed
-              const input = subjobResult?.metadata?.input_content ||
+              const input = subjobResult?.input_content ||
+                          subjobResult?.metadata?.input_content ||
                           subjobResult?.metadata?.original_content ||
-                          (subjobResult?.step_results?.seo_keywords ? {
+                          (subjobResult?.step_results && Object.keys(subjobResult?.step_results || {}).length > 0 ? {
                             content: 'Original content processed through pipeline',
-                            step_results: Object.keys(subjobResult.step_results || {})
+                            step_results: Object.keys(subjobResult?.step_results || {})
                           } : null);
               
               // Extract output - prefer final_content, then step_results
+              // Check if step_results exists and has data
+              const hasStepResults = subjobResult?.step_results && Object.keys(subjobResult?.step_results || {}).length > 0;
               const output = subjobResult?.final_content || 
-                          subjobResult?.step_results ||
-                          (subjobResult?.metadata ? { metadata: subjobResult.metadata } : null);
+                          (hasStepResults ? subjobResult?.step_results : null) ||
+                          (subjobResult?.metadata ? { metadata: subjobResult?.metadata } : null);
               
               return (
                 <Card 
@@ -358,27 +350,20 @@ export function SubjobVisualizer({
                           <Typography variant="caption" fontWeight="medium" color="text.secondary">
                             Export
                           </Typography>
-                          <Tooltip title="Copy export to clipboard">
-                            <IconButton
-                              size="small"
-                              onClick={() => {
-                                let outputString = '';
-                                if (typeof output === 'string') {
-                                  outputString = output;
-                                } else if (subjobResult?.final_content) {
-                                  outputString = subjobResult.final_content;
-                                } else {
-                                  outputString = JSON.stringify(output, null, 2);
-                                }
-                                copyToClipboard(outputString, 'Subjob Export');
-                              }}
-                            >
-                              <ContentCopy fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                          <CopyButton
+                            text={
+                              typeof output === 'string'
+                                ? output
+                                : subjobResult?.final_content
+                                ? subjobResult.final_content
+                                : JSON.stringify(output, null, 2)
+                            }
+                            label="Subjob Export"
+                          />
                         </Box>
                         {typeof output === 'string' ? (
                           <Box
+                            component="pre"
                             sx={{
                               bgcolor: 'grey.50',
                               p: 1.5,
@@ -387,16 +372,19 @@ export function SubjobVisualizer({
                               maxHeight: 300,
                               fontSize: '0.875rem',
                               position: 'relative',
+                              whiteSpace: 'pre-wrap',
+                              wordBreak: 'break-word',
                             }}
-                            dangerouslySetInnerHTML={{ __html: output }}
-                          />
+                          >
+                            {output}
+                          </Box>
                         ) : subjobResult?.step_results ? (
                           <Box>
                             <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
-                              Step Results ({Object.keys(subjobResult.step_results).length} steps)
+                              Step Results ({Object.keys(subjobResult?.step_results || {}).length} steps)
                             </Typography>
                             <Stack spacing={1}>
-                              {Object.entries(subjobResult.step_results).map(([stepName, stepData]) => (
+                              {Object.entries(subjobResult?.step_results || {}).map(([stepName, stepData]) => (
                                 <Accordion key={stepName} sx={{ bgcolor: 'grey.50' }}>
                                   <AccordionSummary expandIcon={<ExpandMore />}>
                                     <Typography variant="caption" fontWeight="medium">
@@ -427,6 +415,7 @@ export function SubjobVisualizer({
                                   Final Content
                                 </Typography>
                                 <Box
+                                  component="pre"
                                   sx={{
                                     bgcolor: 'grey.50',
                                     p: 1.5,
@@ -435,9 +424,12 @@ export function SubjobVisualizer({
                                     maxHeight: 300,
                                     fontSize: '0.875rem',
                                     position: 'relative',
+                                    whiteSpace: 'pre-wrap',
+                                    wordBreak: 'break-word',
                                   }}
-                                  dangerouslySetInnerHTML={{ __html: subjobResult.final_content }}
-                                />
+                                >
+                                  {subjobResult.final_content}
+                                </Box>
                               </Box>
                             )}
                           </Box>
@@ -499,7 +491,31 @@ export function SubjobVisualizer({
                       </>
                     )}
                     
-                    {!input && !output && approvals.length === 0 && (
+                    {/* Fallback: Show raw data if extraction didn't work but data exists */}
+                    {!input && !output && approvals.length === 0 && subjobResult && (
+                      <>
+                        <Divider sx={{ my: 2 }} />
+                        <Typography variant="caption" fontWeight="medium" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
+                          Raw Data
+                        </Typography>
+                        <Box
+                          component="pre"
+                          sx={{
+                            bgcolor: 'grey.50',
+                            p: 1.5,
+                            borderRadius: 1,
+                            overflow: 'auto',
+                            maxHeight: 300,
+                            fontSize: '0.75rem',
+                          }}
+                        >
+                          {JSON.stringify(subjobResult, null, 2)}
+                        </Box>
+                      </>
+                    )}
+                    
+                    {/* Only show "No data available" if there's truly no data at all */}
+                    {!input && !output && approvals.length === 0 && !subjobResult && (
                       <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
                         No data available
                       </Typography>

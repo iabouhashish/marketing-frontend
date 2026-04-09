@@ -15,7 +15,6 @@ interface PipelineControlsProps {
 export function PipelineControls({ selectedContent }: PipelineControlsProps) {
   const [isRunning, setIsRunning] = useState(false)
   const [lastResult, setLastResult] = useState<any>(null)
-  
   const runPipelineMutation = useRunPipeline()
   const analyzeContentMutation = useAnalyzeContent()
 
@@ -53,7 +52,7 @@ export function PipelineControls({ selectedContent }: PipelineControlsProps) {
           content: selectedContent.content,
           snippet: selectedContent.snippet,
           type: 'blog_post' // Default type, could be dynamic
-        }
+        },
       })
       setLastResult({ type: 'pipeline', data: result.data })
     } catch (error) {
